@@ -1,0 +1,184 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import { ApiError, createClient } from "../extension/api.mjs";
+
+// A fetch that records each request and returns the next of `responses`. A `raw` response sends
+// its body as text, any other is JSON-encoded.
+function fakeFetch(...responses) {
+  const requests = [];
+
+  const fetch = async (url, init = {}) => {
+    requests.push({
+      url: String(url),
+      method: init.method ?? "GET",
+      headers: init.headers ?? {},
+      body: init.body === undefined ? undefined : JSON.parse(init.body),
+      redirect: init.redirect,
+      signal: init.signal,
+    });
+    const next = responses.shift();
+    if (next instanceof Error) throw next;
+    const { status = 200, body = {}, raw, headers = {} } = next;
+    return new Response(raw ?? JSON.stringify(body), { status, headers });
+  };
+
+  return { fetch, requests };
+}
+
+const client = (fake, token = "secret") =>
+  createClient("https://sikio.example.org", { token, fetch: fake.fetch });
+
+describe("requests", () => {
+  test("subscriptions sends the token and returns the list", async () => {
+    const fake = fakeFetch({ body: { subscriptions: [{ feed_url: "https://e.org/feed" }] } });
+
+    assert.deepEqual(await client(fake).subscriptions(), [{ feed_url: "https://e.org/feed" }]);
+    const [{ signal, ...request }] = fake.requests;
+    assert.deepEqual(request, {
+      url: "https://sikio.example.org/api/v1/subscriptions",
+      method: "GET",
+      headers: { accept: "application/json", authorization: "Bearer secret" },
+      body: undefined,
+      // A redirected POST would arrive as a GET without its body.
+      redirect: "error",
+    });
+    assert.ok(signal instanceof AbortSignal);
+  });
+
+  test("lookup, subscribe and add post JSON", async () => {
+    const lookup = { sources: [], item: null };
+    const fake = fakeFetch(
+      { body: lookup },
+      { status: 201, body: { subscription: { feed_url: "https://e.org/feed" } } },
+      { status: 200, body: { subscription: { feed_url: "https://e.org/feed" } } },
+      { status: 201, body: { item: { title: "One", place: "queue" } } },
+    );
+    const api = client(fake);
+
+    assert.deepEqual(await api.lookup("https://e.org/ep"), lookup);
+    assert.deepEqual(await api.subscribe("https://e.org/feed"), {
+      subscription: { feed_url: "https://e.org/feed" },
+      created: true,
+    });
+    assert.equal((await api.subscribe("https://e.org/feed")).created, false);
+    assert.deepEqual(await api.add("https://e.org/ep", "queue"), { title: "One", place: "queue" });
+
+    assert.deepEqual(
+      fake.requests.map((r) => [r.method, r.url.replace("https://sikio.example.org", ""), r.body]),
+      [
+        ["POST", "/api/v1/lookup", { url: "https://e.org/ep" }],
+        ["POST", "/api/v1/subscriptions", { feed_url: "https://e.org/feed" }],
+        ["POST", "/api/v1/subscriptions", { feed_url: "https://e.org/feed" }],
+        ["POST", "/api/v1/items", { url: "https://e.org/ep", at: "queue" }],
+      ],
+    );
+    assert.equal(fake.requests[0].headers["content-type"], "application/json");
+  });
+
+  test("exchange trades the code and verifier for a token without one", async () => {
+    const fake = fakeFetch({ body: { token: "new" } });
+    const api = client(fake, null);
+
+    const redirect = "https://id.extensions.allizom.org/";
+    assert.equal(await api.exchange("code", "verifier", redirect), "new");
+    assert.equal(fake.requests[0].url, "https://sikio.example.org/api/v1/token");
+    assert.equal(fake.requests[0].headers.authorization, undefined);
+    assert.deepEqual(fake.requests[0].body, {
+      code: "code",
+      code_verifier: "verifier",
+      redirect_uri: redirect,
+    });
+  });
+
+  test("an instance under a path keeps its path", async () => {
+    for (const instance of ["https://e.org/sikio", "https://e.org/sikio/"]) {
+      const fake = fakeFetch({ body: { subscriptions: [] } });
+      await createClient(instance, { token: "t", fetch: fake.fetch }).subscriptions();
+      assert.equal(fake.requests[0].url, "https://e.org/sikio/api/v1/subscriptions");
+    }
+  });
+});
+
+describe("instance address", () => {
+  // The token travels in every request header.
+  test("is https, or http on the local machine for development", () => {
+    for (const instance of ["https://e.org", "http://localhost:4000", "http://127.0.0.1:4000"]) {
+      assert.doesNotThrow(() => createClient(instance, { token: "t" }), instance);
+    }
+  });
+
+  test("anything else is invalid", () => {
+    for (const instance of ["http://e.org", "ftp://e.org", "e.org", ""]) {
+      assert.throws(
+        () => createClient(instance, { token: "t" }),
+        (e) => e instanceof ApiError && e.code === "invalid_instance",
+        instance,
+      );
+    }
+  });
+});
+
+describe("errors", () => {
+  const failure = async (response) => {
+    const error = await client(fakeFetch(response))
+      .subscriptions()
+      .catch((e) => e);
+    assert.ok(error instanceof ApiError, String(error));
+    return error;
+  };
+
+  test("an error answer carries its status and code", async () => {
+    const error = await failure({ status: 401, body: { error: "invalid_token" } });
+    assert.equal(error.status, 401);
+    assert.equal(error.code, "invalid_token");
+  });
+
+  test("a 429 carries Retry-After in seconds, given as seconds or an HTTP date", async () => {
+    const retry = async (value) => {
+      const headers = { "retry-after": value };
+      const error = await failure({ status: 429, body: { error: "rate_limited" }, headers });
+      assert.equal(error.code, "rate_limited");
+      return error.retryAfter;
+    };
+
+    assert.equal(await retry("17"), 17);
+    const seconds = await retry(new Date(Date.now() + 60_000).toUTCString());
+    assert.ok(seconds > 55 && seconds <= 60, String(seconds));
+    assert.equal(await retry("17s"), null);
+    assert.equal(await retry("-5"), null);
+  });
+
+  test("an error response without a JSON error is a server error", async () => {
+    const error = await failure({ status: 502, raw: "<html>Bad Gateway</html>" });
+    assert.equal(error.status, 502);
+    assert.equal(error.code, "server_error");
+  });
+
+  // A captive portal or a proxy page may answer 200 with HTML.
+  test("a success response without JSON is invalid", async () => {
+    const error = await failure({ status: 200, raw: "<html>Login</html>" });
+    assert.equal(error.code, "invalid_response");
+  });
+
+  test("a token response without a token is invalid", async () => {
+    const error = await client(fakeFetch({ body: {} }), null)
+      .exchange("c", "v", "https://r/")
+      .catch((e) => e);
+    assert.equal(error.code, "invalid_response");
+  });
+
+  test("a failed connection is unreachable and keeps its cause", async () => {
+    const cause = new TypeError("NetworkError when attempting to fetch resource.");
+    const error = await failure(cause);
+    assert.equal(error.status, 0);
+    assert.equal(error.code, "unreachable");
+    assert.equal(error.cause, cause);
+  });
+
+  test("a request past its timeout is timeout", async () => {
+    const error = await failure(new DOMException("The operation timed out.", "TimeoutError"));
+    assert.equal(error.code, "timeout");
+  });
+});
