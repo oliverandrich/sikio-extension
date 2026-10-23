@@ -3,7 +3,12 @@
   "name": "Sikio",
   "version": "0.1.0",
   "description": "Subscribe to the page's podcast or channel in Sikio, or add its episode or video.",
+  "icons": {
+    "48": "icons/sikio.svg",
+    "96": "icons/sikio.svg"
+  },
   "permissions": [
+    "alarms",
     "identity",
     "storage"
   ],
@@ -15,6 +20,28 @@
   "options_ui": {
     "page": "options.html",
     "open_in_tab": true
+  },
+  "background": {
+    "scripts": [
+      "background.mjs"
+    ],
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "page_action": {
+    "default_title": "Sikio",
+    "default_icon": "icons/available.svg"
   },
   "browser_specific_settings": {
     "gecko": {

@@ -76,8 +76,22 @@ document.getElementById("disconnect").addEventListener("click", async () => {
   report("Disconnected.");
 });
 
+// Firefox lets a person withhold the content script's access to websites, which leaves the page
+// action without anything to show.
+const PAGES = { origins: ext.runtime.getManifest().content_scripts[0].matches };
+const pages = document.getElementById("pages");
+
+document.getElementById("allow-pages").addEventListener("click", async () => {
+  pages.hidden = await ext.permissions.request(PAGES);
+});
+
+const [pagesAllowed, saved] = await Promise.all([
+  ext.permissions.contains(PAGES),
+  ext.storage.local.get(["instance", "token"]),
+]);
+pages.hidden = pagesAllowed;
+
 // A host permission revoked in the browser's settings leaves the token without access.
-const saved = await ext.storage.local.get(["instance", "token"]);
 const reachable =
   !saved.token ||
   (await ext.permissions.contains({ origins: [hostPattern(instanceBase(saved.instance))] }));
