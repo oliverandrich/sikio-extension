@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { createClient } from "./api.mjs";
+import { ext, pageLinks } from "./ext.mjs";
+import { lookupCache } from "./lookups.mjs";
 import { pageAction, pageStatus } from "./status.mjs";
 import { syncSubscriptions } from "./sync.mjs";
 
-const ext = globalThis.browser ?? globalThis.chrome;
 const SYNC = "sync-subscriptions";
 
-// Per tab: the number of its latest update, since an update that another one overtook leaves the
-// page action alone. And its last lookup, which a new subscription list reuses, so it does not
-// send every open item page to Sikio again. A navigation asks afresh. The event page may unload,
-// which only empties this map.
-const tabs = new Map();
+// The number of each tab's latest update. An update that another one overtook leaves the page
+// action alone. The event page may unload, which only empties this map and the cache.
+const generations = new Map();
+const lookups = lookupCache();
 
 // The subscription list changes in Sikio as well, so it is fetched again every 15 minutes.
 function start() {
@@ -28,7 +28,7 @@ ext.alarms.onAlarm.addListener((alarm) => {
 ext.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
   if ("token" in changes) {
-    for (const entry of tabs.values()) entry.lookup = undefined;
+    lookups.clear();
     syncSubscriptions(ext.storage.local);
   }
 
@@ -43,8 +43,22 @@ ext.tabs.onUpdated.addListener((_tabId, change, tab) => {
   if (change.status === "complete" || (change.url && tab.status === "complete")) update(tab);
 });
 
-ext.tabs.onRemoved.addListener((tabId) => tabs.delete(tabId));
+ext.tabs.onRemoved.addListener((tabId) => {
+  generations.delete(tabId);
+  lookups.forget(tabId);
+});
 
+// The popup added or subscribed in a tab. Its cached lookup is stale, and after a subscription
+// the list is too.
+ext.runtime.onMessage.addListener((message) => {
+  if (message?.type !== "changed") return undefined;
+
+  lookups.forget(message.tabId);
+  ext.tabs.get(message.tabId).then((tab) => update(tab), () => {});
+  return message.subscribed ? syncSubscriptions(ext.storage.local) : undefined;
+});
+
+// A new subscription list leaves item places unchanged, so open tabs reuse their lookups.
 async function updateAll() {
   for (const tab of await ext.tabs.query({})) update(tab, { cached: true });
 }
@@ -52,24 +66,25 @@ async function updateAll() {
 // A tab closed or navigated during an update rejects the page action calls; the next update
 // covers it.
 function update(tab, { cached = false } = {}) {
-  const entry = tabs.get(tab.id) ?? { generation: 0 };
-  const generation = ++entry.generation;
-  tabs.set(tab.id, entry);
-  refresh(tab, entry, cached, () => entry.generation === generation).catch(() => {});
+  const generation = (generations.get(tab.id) ?? 0) + 1;
+  generations.set(tab.id, generation);
+  const current = () => generations.get(tab.id) === generation;
+  refresh(tab, cached, current).catch(() => {});
 }
 
-async function refresh(tab, entry, cached, current) {
+async function refresh(tab, cached, current) {
   if (!/^https?:/.test(tab.url ?? "")) return;
 
-  // A tab opened before the extension was installed has no content script.
-  const links = await ext.tabs.sendMessage(tab.id, "links").catch(() => []);
-  const stored = await ext.storage.local.get(["instance", "token", "subscriptions"]);
-  const status = await pageStatus({
-    url: tab.url,
-    links,
-    subscriptions: stored.subscriptions ?? [],
-    lookup: stored.token && rememberingLookup(entry, stored, cached),
-  });
+  const links = await pageLinks(tab.id);
+  const { instance, token, subscriptions = [] } = await ext.storage.local.get([
+    "instance",
+    "token",
+    "subscriptions",
+  ]);
+  const lookup =
+    token &&
+    lookups.lookup(tab.id, (url) => createClient(instance, { token }).lookup(url), { cached });
+  const status = await pageStatus({ url: tab.url, links, subscriptions, lookup });
   if (!current()) return;
 
   const action = pageAction(status);
@@ -83,14 +98,4 @@ async function refresh(tab, entry, cached, current) {
     ext.pageAction.setTitle({ tabId: tab.id, title: action.title }),
     ext.pageAction.show(tab.id),
   ]);
-}
-
-function rememberingLookup(entry, { instance, token }, cached) {
-  return async (url) => {
-    if (cached && entry.lookup?.url === url) return entry.lookup.found;
-
-    const found = await createClient(instance, { token }).lookup(url);
-    entry.lookup = { url, found };
-    return found;
-  };
 }

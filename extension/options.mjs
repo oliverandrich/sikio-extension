@@ -2,26 +2,18 @@
 
 import { hostPattern, instanceBase } from "./api.mjs";
 import { connect } from "./connect.mjs";
+import { ext, report } from "./ext.mjs";
 import { clientLabel, errorMessage } from "./messages.mjs";
-
-// Chrome offers the same promise-based APIs under `chrome`.
-const ext = globalThis.browser ?? globalThis.chrome;
 
 const form = document.getElementById("connect-form");
 const input = document.getElementById("instance");
 const button = document.getElementById("connect");
 const connected = document.getElementById("connected");
-const status = document.getElementById("status");
 
 function show({ instance, token }) {
   input.value = instance ?? "";
   connected.hidden = !token;
   document.getElementById("connected-instance").textContent = instance ?? "";
-}
-
-function report(text, isError = false) {
-  status.textContent = text;
-  status.classList.toggle("error", isError);
 }
 
 form.addEventListener("submit", async (event) => {

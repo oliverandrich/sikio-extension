@@ -69,6 +69,71 @@ button:disabled {
   font-size: 0.9em;
 }
 
-#status.error {
+.error {
   color: var(--error);
+}
+
+/* The popup is narrow and lists one row per source. Firefox for Android opens it full screen. */
+body.popup {
+  width: 22rem;
+}
+
+@media (max-width: 30rem) {
+  body.popup {
+    width: auto;
+  }
+}
+
+.popup main {
+  margin: 0;
+  padding: 0.75rem 1rem;
+}
+
+.popup h2 {
+  margin: 0 0 0.25rem;
+  font-size: 0.8em;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.popup section + section {
+  margin-top: 1rem;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.4rem 0;
+}
+
+.row + .row {
+  border-top: 1px solid var(--border);
+}
+
+.row .text {
+  flex: 1;
+  min-width: 0;
+}
+
+.row .title {
+  overflow-wrap: anywhere;
+}
+
+.row .meta {
+  color: var(--muted);
+  font-size: 0.85em;
+}
+
+.actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+button.secondary {
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid var(--border);
 }

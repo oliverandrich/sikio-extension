@@ -12,3 +12,5 @@ All notable changes to this project are documented here. The format follows
   and no token is copied by hand.
 - The address bar shows whether a page offers a podcast, channel, episode or video. It marks a
   source the account subscribes to and an item already in its library.
+- Its popup subscribes to the page's sources and adds its episode or video to the inbox or the
+  queue.

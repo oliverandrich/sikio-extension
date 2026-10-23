@@ -41,7 +41,8 @@
   ],
   "page_action": {
     "default_title": "Sikio",
-    "default_icon": "icons/available.svg"
+    "default_icon": "icons/available.svg",
+    "default_popup": "popup.html"
   },
   "browser_specific_settings": {
     "gecko": {
