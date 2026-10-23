@@ -4,7 +4,8 @@
 
 // Sikio reads a page for up to 30 seconds during lookup, subscribe and add.
 const TIMEOUT_MS = 45_000;
-const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+// The manifest's optional_host_permissions name exactly these.
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1"]);
 
 /**
  * A failed request. `status` is the HTTP status, or 0 without a response. `code` is the API's
@@ -28,7 +29,7 @@ export class ApiError extends Error {
  * `token`, when given, authorizes every request. `fetch` defaults to the global one.
  */
 export function createClient(instance, { token, fetch = globalThis.fetch } = {}) {
-  const base = apiBase(instance);
+  const base = new URL("api/v1/", instanceBase(instance));
 
   async function request(method, path, body) {
     const headers = { accept: "application/json" };
@@ -93,13 +94,23 @@ export function createClient(instance, { token, fetch = globalThis.fetch } = {})
   };
 }
 
-function apiBase(instance) {
+/**
+ * Returns the instance address with a trailing slash, so paths resolve below it, and without
+ * query, fragment or credentials. Throws an `invalid_instance` ApiError for anything but https,
+ * or http on the local machine.
+ */
+export function instanceBase(instance) {
   const url = URL.parse(instance ?? "");
   const local = url?.protocol === "http:" && LOCAL_HOSTS.has(url.hostname);
   const secure = url?.protocol === "https:" || local;
   if (!secure) throw new ApiError(0, "invalid_instance");
 
-  return new URL("api/v1/", url.href.replace(/\/?$/, "/"));
+  return new URL(url.pathname.replace(/\/?$/, "/"), url.origin);
+}
+
+/** Returns the host permission pattern for an instance base. A match pattern carries no port. */
+export function hostPattern(base) {
+  return `${base.protocol}//${base.hostname}/*`;
 }
 
 // `Retry-After` holds seconds or an HTTP date.

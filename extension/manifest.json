@@ -3,6 +3,19 @@
   "name": "Sikio",
   "version": "0.1.0",
   "description": "Subscribe to the page's podcast or channel in Sikio, or add its episode or video.",
+  "permissions": [
+    "identity",
+    "storage"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
   "browser_specific_settings": {
     "gecko": {
       "id": "sikio-extension@andrich.me",

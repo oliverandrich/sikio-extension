@@ -2,30 +2,8 @@
 
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { ApiError, createClient } from "../extension/api.mjs";
-
-// A fetch that records each request and returns the next of `responses`. A `raw` response sends
-// its body as text, any other is JSON-encoded.
-function fakeFetch(...responses) {
-  const requests = [];
-
-  const fetch = async (url, init = {}) => {
-    requests.push({
-      url: String(url),
-      method: init.method ?? "GET",
-      headers: init.headers ?? {},
-      body: init.body === undefined ? undefined : JSON.parse(init.body),
-      redirect: init.redirect,
-      signal: init.signal,
-    });
-    const next = responses.shift();
-    if (next instanceof Error) throw next;
-    const { status = 200, body = {}, raw, headers = {} } = next;
-    return new Response(raw ?? JSON.stringify(body), { status, headers });
-  };
-
-  return { fetch, requests };
-}
+import { ApiError, createClient, hostPattern, instanceBase } from "../extension/api.mjs";
+import { fakeFetch } from "./fakes.mjs";
 
 const client = (fake, token = "secret") =>
   createClient("https://sikio.example.org", { token, fetch: fake.fetch });
@@ -110,7 +88,7 @@ describe("instance address", () => {
   });
 
   test("anything else is invalid", () => {
-    for (const instance of ["http://e.org", "ftp://e.org", "e.org", ""]) {
+    for (const instance of ["http://e.org", "http://[::1]:4000", "ftp://e.org", "e.org", ""]) {
       assert.throws(
         () => createClient(instance, { token: "t" }),
         (e) => e instanceof ApiError && e.code === "invalid_instance",
@@ -118,6 +96,25 @@ describe("instance address", () => {
       );
     }
   });
+});
+
+describe("instanceBase", () => {
+  test("keeps the path with a trailing slash and drops query, fragment and credentials", () => {
+    for (const [instance, base] of [
+      ["https://e.org", "https://e.org/"],
+      ["https://e.org/sikio", "https://e.org/sikio/"],
+      ["https://e.org/sikio/?x=1#top", "https://e.org/sikio/"],
+      ["https://user:pass@e.org/sikio?x=1", "https://e.org/sikio/"],
+    ]) {
+      assert.equal(instanceBase(instance).href, base, instance);
+    }
+  });
+});
+
+// A match pattern for host permissions carries no port.
+test("hostPattern names the instance host without its port", () => {
+  assert.equal(hostPattern(instanceBase("http://localhost:4000/sikio")), "http://localhost/*");
+  assert.equal(hostPattern(instanceBase("https://e.org")), "https://e.org/*");
 });
 
 describe("errors", () => {
