@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#MISE description="Check that every source file states the license it is under"
+#
+# A marker states a single file's license after it is copied out of the repository.
+# Every file under these paths is checked. A missing path fails, so the check never covers less.
+# JSON has no comments, so manifest.json carries its license through LICENSE only.
+set -euo pipefail
+
+paths=(extension test .mise/tasks)
+
+for path in "${paths[@]}"; do
+  if [ ! -e "$path" ]; then
+    echo "this checks a path that is no longer there: $path"
+    exit 1
+  fi
+done
+
+missing=0
+
+while IFS= read -r -d '' file; do
+  # Read rather than pipe: `head | grep -q` can kill head with SIGPIPE under pipefail.
+  case "$(head -5 "$file")" in
+  *SPDX-License-Identifier*) ;;
+  *)
+    echo "  $file"
+    missing=$((missing + 1))
+    ;;
+  esac
+done < <(find "${paths[@]}" -type f -not -name '*.json' -print0)
+
+if [ "$missing" -gt 0 ]; then
+  echo ""
+  echo "$missing file(s) do not state their license."
+  echo "Add: SPDX-License-Identifier: AGPL-3.0-or-later"
+  exit 1
+fi

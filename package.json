@@ -1,0 +1,13 @@
+{
+  "name": "sikio-extension",
+  "private": true,
+  "description": "Browser extension for Sikio",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "webExt": {
+    "sourceDir": "extension"
+  },
+  "devDependencies": {
+    "web-ext": "10.7.0"
+  }
+}

@@ -1,0 +1,30 @@
+# Sikio extension
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup and checks.
+
+## Workflow
+
+- Implement only the requested work.
+- Use TDD for behavior changes: a focused test, its intended failure, the smallest passing
+  change. Reproduce bugs with a regression test first.
+- Run `mise run check` after changes and report its result.
+- Commit or push only when explicitly requested.
+
+## Work tracking
+
+Beans tracks work locally. `.beans/` and `.beans.yml` stay ignored. Keep bean ids out of code,
+tests and docs.
+
+## Architecture
+
+- Plain ES modules without a build step. The browser loads `extension/` as it is.
+- Logic lives in modules without browser APIs, so `node --test` covers it. Browser glue stays
+  thin and passes `browser.*` or `fetch` in.
+- No runtime dependency. `web-ext` is the only package, for development.
+- Sikio's [API v1](https://github.com/oliverandrich/sikio/blob/main/docs/api.md) is the contract.
+  The extension learns about a page only from the page itself. It sends a page URL to Sikio only
+  for a page it detected as a source or item.
+- The token lives in `storage.local` and goes to the configured instance only.
+- The manifest declares `browsingActivity` under `data_collection_permissions`, since page URLs
+  go to Sikio. Firefox reads that key from 140 on desktop and 142 on Android, so these are the
+  minimum versions.

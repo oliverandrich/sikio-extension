@@ -1,0 +1,31 @@
+[tools]
+node = "26"
+gitleaks = "8.30.1"
+
+[env]
+_.path = ["node_modules/.bin"]
+
+[tasks.setup]
+description = "Install the pinned web-ext when the lockfile changed"
+sources = ["package-lock.json"]
+outputs = ["node_modules/.package-lock.json"]
+run = "npm ci --no-audit --no-fund"
+
+[tasks.dev]
+description = "Start Firefox with the extension loaded and reload it on changes"
+depends = ["setup"]
+run = "web-ext run"
+
+[tasks.check]
+description = "Check secrets in the history, license markers, the modules and the manifest"
+depends = ["setup", "license", "test"]
+run = ["gitleaks git --redact --no-banner", "web-ext lint --warnings-as-errors"]
+
+[tasks.test]
+description = "Run the module tests"
+run = "node --test test/"
+
+[tasks.build]
+description = "Pack the extension into web-ext-artifacts/"
+depends = ["setup"]
+run = "web-ext build --overwrite-dest"
