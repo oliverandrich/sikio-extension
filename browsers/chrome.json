@@ -1,0 +1,7 @@
+{
+  "background": {
+    "scripts": null,
+    "service_worker": "background.mjs"
+  },
+  "browser_specific_settings": null
+}

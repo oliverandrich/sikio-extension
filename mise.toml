@@ -25,6 +25,10 @@ run = ["gitleaks git --redact --no-banner", "web-ext lint --warnings-as-errors"]
 description = "Run the module tests"
 run = "node --test test/"
 
+[tasks.dist]
+description = "Write the Chrome and Safari builds into dist/"
+run = "node scripts/dist.mjs"
+
 [tasks.build]
 description = "Pack the extension into web-ext-artifacts/"
 depends = ["setup"]

@@ -17,7 +17,9 @@ tests and docs.
 
 ## Architecture
 
-- Plain ES modules without a build step. The browser loads `extension/` as it is.
+- Plain ES modules without a build step. Firefox loads `extension/` as it is.
+- `extension/manifest.json` is Firefox's manifest. `browsers/<browser>.json` is a JSON merge
+  patch (RFC 7396) for Chrome and Safari. `mise run dist` writes `dist/<browser>/` from both.
 - Logic lives in modules without browser APIs, so `node --test` covers it. Browser glue stays
   thin and passes `browser.*` or `fetch` in.
 - No runtime dependency. `web-ext` is the only package, for development.
