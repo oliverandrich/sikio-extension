@@ -7,13 +7,14 @@ import { ext, pageLinks, report } from "./ext.mjs";
 import { feedChecker } from "./feeds.mjs";
 import { errorMessage } from "./messages.mjs";
 import { placeState, popupModel } from "./popup-model.mjs";
+import { preview } from "./previews.mjs";
 import { keepPlayable } from "./status.mjs";
 
 const content = document.getElementById("content");
 const NOTHING = "Nothing to add on this page.";
 const ACTION_LABELS = { inbox: "Inbox", queue: "Queue" };
 // Read once, so a 401 drops only the token this popup used.
-const stored = ext.storage.local.get(["instance", "token"]);
+const stored = ext.storage.local.get(["instance", "token", "prefetch"]);
 
 // Titles come from third-party feeds, so every text goes in through textContent.
 function element(tag, { text, className, onClick } = {}, children = []) {
@@ -111,27 +112,36 @@ function section(title, rows) {
   return element("section", {}, [element("h2", { text: title }), ...rows]);
 }
 
+// With the prefetch option, the background has looked the page up already or is doing so.
+async function prepared(tab) {
+  report("Looking…");
+  const session = { storage: ext.storage.session, onChanged: ext.storage.onChanged };
+  return preview({ ...session, tabId: tab.id, url: tab.url }).catch(() => null);
+}
+
+// Only a page the extension detected goes to Sikio, as the API asks. The feed check matches the
+// toolbar button and shares its answers in storage.session. Returns null for any other page.
+async function look(api, tab) {
+  const playable = feedChecker({ storage: ext.storage.session });
+  const detected = await keepPlayable(detect(tab.url, await pageLinks(tab.id)), tab.url, playable);
+  if (popupModel(detected).empty) return null;
+
+  report("Looking…");
+  return api.lookup(tab.url);
+}
+
 async function main() {
-  const { instance, token } = await stored;
+  const { instance, token, prefetch } = await stored;
   if (!token) {
     report("Connect this browser to your Sikio first.");
     content.replaceChildren(optionsButton());
     return;
   }
 
-  // Only a page the extension detected goes to Sikio, as the API asks. The feed check matches
-  // the toolbar button and shares its answers in storage.session.
   const [tab] = await ext.tabs.query({ active: true, currentWindow: true });
-  const playable = feedChecker({ storage: ext.storage.session });
-  const detected = await keepPlayable(detect(tab.url, await pageLinks(tab.id)), tab.url, playable);
-  if (popupModel(detected).empty) {
-    report(NOTHING);
-    return;
-  }
-
-  report("Looking…");
   const api = createClient(instance, { token });
-  const model = popupModel(await api.lookup(tab.url));
+  const kept = prefetch ? await prepared(tab) : null;
+  const model = popupModel(kept ?? (await look(api, tab)) ?? {});
   report(model.empty ? NOTHING : "");
 
   const sections = [];

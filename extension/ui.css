@@ -64,6 +64,18 @@ button:disabled {
   cursor: default;
 }
 
+.option {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.option input {
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent);
+}
+
 .hint {
   color: var(--muted);
   font-size: 0.9em;

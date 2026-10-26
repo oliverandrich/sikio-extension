@@ -62,6 +62,9 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
+const prefetch = document.getElementById("prefetch");
+prefetch.addEventListener("change", () => ext.storage.local.set({ prefetch: prefetch.checked }));
+
 document.getElementById("disconnect").addEventListener("click", async () => {
   await ext.storage.local.remove("token");
   connected.hidden = true;
@@ -79,8 +82,9 @@ document.getElementById("allow-pages").addEventListener("click", async () => {
 
 const [pagesAllowed, saved] = await Promise.all([
   ext.permissions.contains(PAGES),
-  ext.storage.local.get(["instance", "token"]),
+  ext.storage.local.get(["instance", "token", "prefetch"]),
 ]);
+prefetch.checked = saved.prefetch === true;
 pages.hidden = pagesAllowed;
 
 // A host permission revoked in the browser's settings leaves the token without access.

@@ -15,3 +15,5 @@ All notable changes to this project are documented here. The format follows
   page's feed URLs to Sikio's match endpoint, so a subscription changed in Sikio shows at once.
 - Its popup subscribes to the page's sources and adds its episode or video to the inbox or the
   queue.
+- An option on the options page looks up pages in the background, so the popup opens with its
+  content. It is off by default, since Sikio then reads every page with a source or item.

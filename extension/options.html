@@ -26,6 +26,14 @@
           Disconnecting forgets the token in this browser. Sikio lists the connection under
           Settings → Browser extensions until you remove it there.
         </p>
+        <label class="option">
+          <input id="prefetch" type="checkbox" />
+          Look up pages in the background
+        </label>
+        <p class="hint">
+          The popup then opens with its content at once. Sikio reads every page with a podcast,
+          channel, episode or video that you open, not only the ones you click.
+        </p>
       </section>
 
       <section id="pages" hidden>
@@ -34,7 +42,7 @@
           and fetches a linked feed without cookies to tell a podcast from a news feed. Sikio
           learns the feed addresses of a page with a podcast or channel, to show whether you
           subscribe. It learns a page itself only when you open a video or episode, or add and
-          subscribe.
+          subscribe, unless you turn on the lookup in the background.
         </p>
         <button id="allow-pages" type="button">Allow on all websites</button>
       </section>
