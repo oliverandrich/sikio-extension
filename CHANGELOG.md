@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows
 - The options page connects the extension to a Sikio instance. The account confirms in Sikio,
   and no token is copied by hand.
 - The toolbar button shows its logo in colour where a page offers a podcast, channel, episode
-  or video to add. It is greyed out where a page offers nothing new.
+  or video to add. It is greyed out where a page offers nothing new. Each page load sends the
+  page's feed URLs to Sikio's match endpoint, so a subscription changed in Sikio shows at once.
 - Its popup subscribes to the page's sources and adds its episode or video to the inbox or the
   queue.

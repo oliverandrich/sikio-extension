@@ -3,9 +3,10 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { describe, test } from "node:test";
-import { ConnectError, connect } from "../extension/connect.mjs";
+import { ApiError } from "../extension/api.mjs";
+import { ConnectError, connect, dropRejectedToken } from "../extension/connect.mjs";
 import { challenge, verifier } from "../extension/pkce.mjs";
-import { fakeFetch } from "./fakes.mjs";
+import { fakeFetch, fakeStorage } from "./fakes.mjs";
 
 const REDIRECT = `https://${"a".repeat(40)}.extensions.allizom.org/`;
 
@@ -140,5 +141,28 @@ describe("connect", () => {
       (e) => e.code === "invalid_instance",
     );
     assert.equal(identity.opened.length, 0);
+  });
+});
+
+// A 401 means the account disconnected the extension in Sikio.
+describe("dropRejectedToken", () => {
+  const rejected = new ApiError(401, "invalid_token");
+
+  test("removes the token Sikio rejected", async () => {
+    const storage = fakeStorage({ instance: "https://s.example.org/", token: "old" });
+    await dropRejectedToken(storage, "old", rejected);
+    assert.deepEqual(storage.values, { instance: "https://s.example.org/" });
+  });
+
+  test("keeps a token that replaced the rejected one", async () => {
+    const storage = fakeStorage({ token: "new" });
+    await dropRejectedToken(storage, "old", rejected);
+    assert.deepEqual(storage.values, { token: "new" });
+  });
+
+  test("keeps the token after any other failure", async () => {
+    const storage = fakeStorage({ token: "old" });
+    await dropRejectedToken(storage, "old", new ApiError(429, "rate_limited"));
+    assert.deepEqual(storage.values, { token: "old" });
   });
 });

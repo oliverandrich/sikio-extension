@@ -55,3 +55,14 @@ export async function connect({ instance, identity, fetch, client = "Sikio exten
 
   return createClient(instance, { fetch }).exchange(params.get("code"), codeVerifier, redirectUri);
 }
+
+/**
+ * Removes `token` from `storage`, the extension's storage.local, when `error` is Sikio's 401 for
+ * it, since the account disconnected the extension. A token that replaced it in the meantime
+ * stays.
+ */
+export async function dropRejectedToken(storage, token, error) {
+  if (error?.code !== "invalid_token") return;
+  const current = await storage.get("token");
+  if (current.token === token) await storage.remove("token");
+}

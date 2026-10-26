@@ -8,7 +8,6 @@
     "96": "icons/sikio.svg"
   },
   "permissions": [
-    "alarms",
     "identity",
     "storage"
   ],

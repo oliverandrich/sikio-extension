@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { detect, state } from "../extension/detect.mjs";
+import { detect } from "../extension/detect.mjs";
 
 const rss = (href) => ({ rel: "alternate", type: "application/rss+xml", href });
 const CHANNEL = "UCabcdefghijklmnopqrstuv";
@@ -144,47 +144,5 @@ describe("detect", () => {
 
   test("a page without links or patterns offers nothing", () => {
     assert.deepEqual(detect("https://example.org/", []), { sources: [], item: null });
-  });
-});
-
-describe("state", () => {
-  const subscriptions = [
-    { feed_url: "https://example.org/feed/mp3/", channel_id: null },
-    { feed_url: channelFeed(), channel_id: CHANNEL },
-  ];
-
-  test("a page without sources or item is none", () => {
-    assert.equal(state({ sources: [], item: null }, subscriptions), "none");
-  });
-
-  test("a source with a subscribed feed URL is subscribed", () => {
-    const detected = detect("https://example.org/ep/", [rss("/feed/mp3/")]);
-    assert.equal(state(detected, subscriptions), "subscribed");
-  });
-
-  // A channel page may link its feed on another YouTube host than the one Sikio stored.
-  test("a source with a subscribed channel id is subscribed", () => {
-    const detected = detect("https://youtube.com/@someone", [rss(channelFeed("youtube.com"))]);
-    assert.equal(state(detected, subscriptions), "subscribed");
-  });
-
-  // Sikio may store the https form or the form without a trailing slash of a linked feed.
-  test("a feed URL matches without regard to scheme, host case or trailing slash", () => {
-    const detected = detect("https://example.org/ep/", [rss("http://EXAMPLE.org/feed/mp3")]);
-    assert.equal(state(detected, subscriptions), "subscribed");
-  });
-
-  test("any other source or an item is available", () => {
-    const other = detect("https://other.example.org/", [rss("/rss")]);
-    assert.equal(state(other, subscriptions), "available");
-    assert.equal(state(detect("https://youtu.be/abcdefghijk", []), subscriptions), "available");
-  });
-
-  // An item's place is known only from Sikio's lookup. A subscribed source shows on an item
-  // page too.
-  test("a subscribed source wins over an item", () => {
-    const { sources } = detect("https://example.org/ep/", [rss("/feed/mp3/")]);
-    const item = { kind: "podcast", url: "https://example.org/ep/" };
-    assert.equal(state({ sources, item }, subscriptions), "subscribed");
   });
 });

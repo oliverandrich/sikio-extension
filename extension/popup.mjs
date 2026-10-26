@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { createClient } from "./api.mjs";
+import { dropRejectedToken } from "./connect.mjs";
 import { detect } from "./detect.mjs";
 import { ext, pageLinks, report } from "./ext.mjs";
 import { feedChecker } from "./feeds.mjs";
@@ -11,6 +12,8 @@ import { keepPlayable } from "./status.mjs";
 const content = document.getElementById("content");
 const NOTHING = "Nothing to add on this page.";
 const ACTION_LABELS = { inbox: "Inbox", queue: "Queue" };
+// Read once, so a 401 drops only the token this popup used.
+const stored = ext.storage.local.get(["instance", "token"]);
 
 // Titles come from third-party feeds, so every text goes in through textContent.
 function element(tag, { text, className, onClick } = {}, children = []) {
@@ -26,10 +29,15 @@ function optionsButton() {
   return element("button", { text: "Open options", onClick: () => ext.runtime.openOptionsPage() });
 }
 
-// The background drops its lookup for the tab and redraws the icon, and after a subscription it
-// syncs the list.
-function changed(tab, { subscribed = false } = {}) {
-  ext.runtime.sendMessage({ type: "changed", tabId: tab.id, subscribed }).catch(() => {});
+// The background redraws the tab's icon.
+function changed(tab) {
+  ext.runtime.sendMessage({ type: "changed", tabId: tab.id }).catch(() => {});
+}
+
+// A 401 means the account disconnected the extension in Sikio.
+function failed(error) {
+  report(errorMessage(error), true);
+  stored.then(({ token }) => dropRejectedToken(ext.storage.local, token, error)).catch(() => {});
 }
 
 // Runs `action` with every button disabled. A failure shows below the rows, which stay usable.
@@ -41,7 +49,7 @@ function actionButton(text, action, className) {
     try {
       await action();
     } catch (error) {
-      report(errorMessage(error), true);
+      failed(error);
     } finally {
       for (const button of buttons) button.disabled = false;
     }
@@ -62,7 +70,7 @@ function sourceRow(api, tab, source) {
   const subscribe = actionButton("Subscribe", async () => {
     await api.subscribe(source.feedUrl);
     subscribe.replaceWith(done);
-    changed(tab, { subscribed: true });
+    changed(tab);
   });
 
   return element("div", { className: "row" }, [
@@ -104,7 +112,7 @@ function section(title, rows) {
 }
 
 async function main() {
-  const { instance, token } = await ext.storage.local.get(["instance", "token"]);
+  const { instance, token } = await stored;
   if (!token) {
     report("Connect this browser to your Sikio first.");
     content.replaceChildren(optionsButton());
@@ -135,6 +143,6 @@ async function main() {
 }
 
 main().catch((error) => {
-  report(errorMessage(error), true);
+  failed(error);
   if (error?.code === "invalid_token") content.replaceChildren(optionsButton());
 });

@@ -9,21 +9,39 @@ const client = (fake, token = "secret") =>
   createClient("https://sikio.example.org", { token, fetch: fake.fetch });
 
 describe("requests", () => {
-  test("subscriptions sends the token and returns the list", async () => {
-    const fake = fakeFetch({ body: { subscriptions: [{ feed_url: "https://e.org/feed" }] } });
+  test("a request sends the token and refuses redirects", async () => {
+    const fake = fakeFetch({ body: { sources: [], item: null } });
 
-    assert.deepEqual(await client(fake).subscriptions(), [{ feed_url: "https://e.org/feed" }]);
+    await client(fake).lookup("https://e.org/ep");
     const [{ signal, ...request }] = fake.requests;
     assert.deepEqual(request, {
-      url: "https://sikio.example.org/api/v1/subscriptions",
-      method: "GET",
-      headers: { accept: "application/json", authorization: "Bearer secret" },
-      body: undefined,
+      url: "https://sikio.example.org/api/v1/lookup",
+      method: "POST",
+      headers: {
+        accept: "application/json",
+        authorization: "Bearer secret",
+        "content-type": "application/json",
+      },
+      body: { url: "https://e.org/ep" },
       // A redirected POST would arrive as a GET without its body.
       redirect: "error",
       credentials: undefined,
     });
     assert.ok(signal instanceof AbortSignal);
+  });
+
+  // Only the sources detected on a page go to Sikio, never the page itself.
+  test("match posts feed URLs and channel ids and returns the subscribed ones", async () => {
+    const answer = { feed_urls: ["https://e.org/feed"], channel_ids: [] };
+    const fake = fakeFetch({ body: answer });
+
+    assert.deepEqual(await client(fake).match(["https://e.org/feed"], ["UCx"]), answer);
+    assert.equal(fake.requests[0].method, "POST");
+    assert.equal(fake.requests[0].url, "https://sikio.example.org/api/v1/subscriptions/match");
+    assert.deepEqual(fake.requests[0].body, {
+      feed_urls: ["https://e.org/feed"],
+      channel_ids: ["UCx"],
+    });
   });
 
   test("lookup, subscribe and add post JSON", async () => {
@@ -73,9 +91,9 @@ describe("requests", () => {
 
   test("an instance under a path keeps its path", async () => {
     for (const instance of ["https://e.org/sikio", "https://e.org/sikio/"]) {
-      const fake = fakeFetch({ body: { subscriptions: [] } });
-      await createClient(instance, { token: "t", fetch: fake.fetch }).subscriptions();
-      assert.equal(fake.requests[0].url, "https://e.org/sikio/api/v1/subscriptions");
+      const fake = fakeFetch({ body: { sources: [], item: null } });
+      await createClient(instance, { token: "t", fetch: fake.fetch }).lookup("https://e.org/ep");
+      assert.equal(fake.requests[0].url, "https://e.org/sikio/api/v1/lookup");
     }
   });
 });
@@ -121,7 +139,7 @@ test("hostPattern names the instance host without its port", () => {
 describe("errors", () => {
   const failure = async (response) => {
     const error = await client(fakeFetch(response))
-      .subscriptions()
+      .lookup("https://e.org/ep")
       .catch((e) => e);
     assert.ok(error instanceof ApiError, String(error));
     return error;

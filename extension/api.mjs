@@ -74,8 +74,10 @@ export function createClient(instance, { token, fetch = globalThis.fetch } = {})
       return json.token;
     },
 
-    async subscriptions() {
-      return (await request("GET", "subscriptions")).json.subscriptions;
+    /** Returns the sent `feed_urls` and `channel_ids` the account subscribes to. */
+    async match(feedUrls, channelIds) {
+      const body = { feed_urls: feedUrls, channel_ids: channelIds };
+      return (await request("POST", "subscriptions/match", body)).json;
     },
 
     async lookup(url) {

@@ -25,19 +25,6 @@ export function detect(pageUrl, links) {
   return { ...address, sources: uniqueSources([...linkedFeeds(page, links), ...address.sources]) };
 }
 
-/**
- * Returns `subscribed` when a source matches a subscription from `GET /api/v1/subscriptions`,
- * `available` for any other source or an item, and `none` for a page without either.
- */
-export function state({ sources, item }, subscriptions) {
-  const feeds = new Set(subscriptions.map((s) => feedKey(s.feed_url)));
-  const channels = new Set(subscriptions.map((s) => s.channel_id).filter(Boolean));
-  const known = (s) => (s.feedUrl && feeds.has(feedKey(s.feedUrl))) || channels.has(s.channelId);
-
-  if (sources.some(known)) return "subscribed";
-  return sources.length > 0 || item ? "available" : "none";
-}
-
 function linkedFeeds(page, links) {
   return links
     .filter((l) => relTokens(l.rel).includes("alternate") && FEED_TYPES.has(mimeType(l.type)))
@@ -107,12 +94,6 @@ function uniqueSources(sources) {
 function webAddress(href, base) {
   const url = href ? URL.parse(href, base) : null;
   return url?.protocol === "http:" || url?.protocol === "https:" ? url : null;
-}
-
-// Sikio may store the https form of a linked http feed, or drop a trailing slash.
-function feedKey(url) {
-  const parsed = webAddress(url);
-  return parsed ? parsed.host + parsed.pathname.replace(/\/$/, "") + parsed.search : url;
 }
 
 function relTokens(value) {

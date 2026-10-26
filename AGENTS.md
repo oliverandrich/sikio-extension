@@ -25,7 +25,8 @@ tests and docs.
   The extension learns about a page only from the page itself. It sends a page URL to Sikio only
   for a page it detected as a source or item. Once connected, it fetches a linked feed without
   cookies to tell a podcast from a news feed. A feed on another host needs https and a host
-  name that is no local or private address literal.
+  name that is no local or private address literal. Only feeds with something to play and
+  YouTube channel ids go to `subscriptions/match`. News and blog feeds never go to Sikio.
 - The token lives in `storage.local` and goes to the configured instance only.
 - The manifest declares `browsingActivity` under `data_collection_permissions`, since page URLs
   go to Sikio. Firefox reads that key from 140 on desktop and 142 on Android, so these are the

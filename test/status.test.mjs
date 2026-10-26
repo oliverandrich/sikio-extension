@@ -7,70 +7,125 @@ import { pageStatus, toolbarState } from "../extension/status.mjs";
 
 const rss = (href) => ({ rel: "alternate", type: "application/rss+xml", href });
 const VIDEO = "https://www.youtube.com/watch?v=abcdefghijk";
-const subscriptions = [{ feed_url: "https://example.org/feed", channel_id: null }];
+const CHANNEL = "UCabcdefghijklmnopqrstuv";
+const CHANNEL_PAGE = `https://www.youtube.com/channel/${CHANNEL}`;
 
-// A lookup that records its URLs and returns `answer` or throws it.
-function fakeLookup(answer) {
-  const urls = [];
-  const lookup = async (url) => {
-    urls.push(url);
+// A fake that records its calls and returns `answer` or throws it.
+function recorder(answer) {
+  const calls = [];
+  const fn = async (...args) => {
+    calls.push(args);
     if (answer instanceof Error) throw answer;
     return answer;
   };
-  return { lookup, urls };
+  return { fn, calls };
+}
+
+// A match that reports `feedUrls` and `channelIds` as subscribed, as Sikio does.
+function fakeMatch({ feedUrls = [], channelIds = [] } = {}) {
+  const calls = [];
+  const match = async (urls, ids) => {
+    calls.push([urls, ids]);
+    return {
+      feed_urls: urls.filter((u) => feedUrls.includes(u)),
+      channel_ids: ids.filter((i) => channelIds.includes(i)),
+    };
+  };
+  return { match, calls };
 }
 
 describe("pageStatus", () => {
-  test("a page with nothing to add is none and asks no lookup", async () => {
-    const { lookup, urls } = fakeLookup({ sources: [], item: null });
-    const page = { url: "https://example.org/", links: [], subscriptions, lookup };
+  test("a page with nothing to add is none and asks Sikio nothing", async () => {
+    const { fn: lookup, calls: lookups } = recorder({ sources: [], item: null });
+    const { match, calls: matches } = fakeMatch();
+    const page = { url: "https://example.org/", links: [], lookup, match };
     assert.equal(await pageStatus(page), "none");
-    assert.deepEqual(urls, []);
+    assert.deepEqual([lookups, matches], [[], []]);
   });
 
-  // Sources are matched locally. Only an item page goes to Sikio.
-  test("a source page is matched without a lookup", async () => {
-    const { lookup, urls } = fakeLookup({ sources: [], item: null });
+  // Only the detected sources go to Sikio, never the page URL.
+  test("a source page asks match with its feed URLs, without a lookup", async () => {
+    const { fn: lookup, calls: lookups } = recorder({ sources: [], item: null });
+    const { match, calls } = fakeMatch({ feedUrls: ["https://example.org/feed"] });
 
-    const page = (url) => ({ url, links: [rss("/feed")], subscriptions, lookup });
+    const page = (url) => ({ url, links: [rss("/feed")], lookup, match });
     assert.equal(await pageStatus(page("https://example.org/")), "subscribed");
     assert.equal(await pageStatus(page("https://other.example.org/")), "available");
-    assert.deepEqual(urls, []);
+    assert.deepEqual(calls, [
+      [["https://example.org/feed"], []],
+      [["https://other.example.org/feed"], []],
+    ]);
+    assert.deepEqual(lookups, []);
+  });
+
+  test("a channel page asks match with its channel id", async () => {
+    const { match, calls } = fakeMatch({ channelIds: [CHANNEL] });
+    assert.equal(await pageStatus({ url: CHANNEL_PAGE, links: [], match }), "subscribed");
+    assert.deepEqual(calls[0][1], [CHANNEL]);
   });
 
   test("an item the library holds is in_library", async () => {
-    const { lookup, urls } = fakeLookup({ sources: [], item: { title: "V", place: "queue" } });
-    assert.equal(await pageStatus({ url: VIDEO, links: [], subscriptions, lookup }), "in_library");
-    assert.deepEqual(urls, [VIDEO]);
+    const { fn: lookup, calls } = recorder({ sources: [], item: { title: "V", place: "queue" } });
+    assert.equal(await pageStatus({ url: VIDEO, links: [], lookup }), "in_library");
+    assert.deepEqual(calls, [[VIDEO]]);
   });
 
   // A subscription may have archived the episode, or the feed may lack it. It can still be added.
   test("an item the library lacks is available even on a subscribed source's page", async () => {
-    const { lookup } = fakeLookup({ sources: [], item: { title: "Ep", place: null } });
+    const { fn: lookup } = recorder({ sources: [], item: { title: "Ep", place: null } });
+    const { match, calls } = fakeMatch({ feedUrls: ["https://example.org/feed"] });
     const links = [rss("https://example.org/feed")];
-    assert.equal(await pageStatus({ url: VIDEO, links, subscriptions, lookup }), "available");
+    assert.equal(await pageStatus({ url: VIDEO, links, lookup, match }), "available");
+    assert.deepEqual(calls, []);
   });
 
-  test("an item the library lacks is available", async () => {
-    const { lookup } = fakeLookup({ sources: [], item: { title: "V", place: null } });
-    assert.equal(await pageStatus({ url: VIDEO, links: [], subscriptions, lookup }), "available");
+  // An item's place is known only from Sikio's lookup. Without one, a subscribed source shows.
+  test("a subscribed source shows on an item page the lookup does not know", async () => {
+    const { fn: lookup } = recorder({ sources: [], item: null });
+    const { match } = fakeMatch({ feedUrls: ["https://example.org/feed"] });
+    const links = [rss("https://example.org/feed")];
+    assert.equal(await pageStatus({ url: VIDEO, links, lookup, match }), "subscribed");
   });
 
-  test("without a connection an item is available and nothing is sent", async () => {
-    assert.equal(await pageStatus({ url: VIDEO, links: [], subscriptions: [] }), "available");
+  test("without a connection an item or a source is available", async () => {
+    assert.equal(await pageStatus({ url: VIDEO, links: [] }), "available");
+    const source = { url: "https://example.org/", links: [rss("/feed")] };
+    assert.equal(await pageStatus(source), "available");
   });
 
   test("a lookup that throws before returning a promise falls back too", async () => {
     const lookup = () => {
       throw new ApiError(0, "invalid_instance");
     };
-    assert.equal(await pageStatus({ url: VIDEO, links: [], subscriptions, lookup }), "available");
+    assert.equal(await pageStatus({ url: VIDEO, links: [], lookup }), "available");
   });
 
-  // A failed lookup leaves what the page shows locally.
-  test("a failed lookup falls back to the local state", async () => {
-    const { lookup } = fakeLookup(new ApiError(0, "unreachable"));
-    assert.equal(await pageStatus({ url: VIDEO, links: [], subscriptions, lookup }), "available");
+  test("a failed lookup falls back to the page's sources", async () => {
+    const { fn: lookup } = recorder(new ApiError(0, "unreachable"));
+    assert.equal(await pageStatus({ url: VIDEO, links: [], lookup }), "available");
+  });
+
+  // What the page offers is still known; the popup shows the rest.
+  test("a failed match leaves the page available", async () => {
+    const { fn: match } = recorder(new ApiError(429, "rate_limited"));
+    const page = { url: "https://example.org/", links: [rss("/feed")], match };
+    assert.equal(await pageStatus(page), "available");
+  });
+
+  // Sikio refuses more than 50 values per list.
+  test("match gets at most 50 feed URLs", async () => {
+    const { match, calls } = fakeMatch({ feedUrls: ["https://e.org/f0"] });
+    const links = Array.from({ length: 60 }, (_, n) => rss(`/f${n}`));
+    assert.equal(await pageStatus({ url: "https://e.org/", links, match }), "subscribed");
+    assert.equal(calls[0][0].length, 50);
+  });
+
+  // Sikio has nothing to match for an Apple Podcasts page, which names no feed.
+  test("a source without a feed URL or channel id asks no match", async () => {
+    const { match, calls } = fakeMatch();
+    const apple = "https://podcasts.apple.com/de/podcast/show/id1000";
+    assert.equal(await pageStatus({ url: apple, links: [], match }), "available");
+    assert.deepEqual(calls, []);
   });
 });
 
@@ -85,52 +140,42 @@ describe("pageStatus with a feed check", () => {
     return { playable, asked };
   };
 
-  test("a page whose feeds play nothing is none", async () => {
+  // Sikio learns nothing of a page whose feeds play nothing.
+  test("a page whose feeds play nothing is none and asks no match", async () => {
     const { playable } = checker({});
-    const links = [rss("/feed.rss")];
-    const page = { url: "https://news.example.org/", links, subscriptions, playable };
+    const { match, calls } = fakeMatch();
+    const page = { url: "https://news.example.org/", links: [rss("/feed.rss")], playable, match };
     assert.equal(await pageStatus(page), "none");
+    assert.deepEqual(calls, []);
   });
 
-  test("a page with a playable feed among others is available", async () => {
+  test("only playable feeds go to match", async () => {
     const { playable } = checker({ "https://pod.example.org/mp3": true });
+    const { match, calls } = fakeMatch();
     const links = [rss("/news.rss"), rss("/mp3")];
-    const page = { url: "https://pod.example.org/", links, subscriptions, playable };
+    const page = { url: "https://pod.example.org/", links, playable, match };
     assert.equal(await pageStatus(page), "available");
+    assert.deepEqual(calls, [[["https://pod.example.org/mp3"], []]]);
   });
 
   test("the check gets the feed and the page", async () => {
     const { playable, asked } = checker({});
-    const page = { url: "https://e.org/", links: [rss("/feed")], subscriptions, playable };
-    await pageStatus(page);
+    await pageStatus({ url: "https://e.org/", links: [rss("/feed")], playable });
     assert.deepEqual(asked, [["https://e.org/feed", "https://e.org/"]]);
   });
 
   // The lookup decides an item page alone, so the feed is fetched only when it finds no item.
   test("an item the lookup finds needs no check", async () => {
     const { playable, asked } = checker({});
-    const { lookup } = fakeLookup({ sources: [], item: { title: "V", place: null } });
+    const { fn: lookup } = recorder({ sources: [], item: { title: "V", place: null } });
     const links = [rss("https://e.org/feed")];
-    const page = { url: VIDEO, links, subscriptions, lookup, playable };
-    assert.equal(await pageStatus(page), "available");
+    assert.equal(await pageStatus({ url: VIDEO, links, lookup, playable }), "available");
     assert.deepEqual(asked, []);
   });
 
-  test("an item page without a lookup needs no check", async () => {
+  test("YouTube sources need no check", async () => {
     const { playable, asked } = checker({});
-    const page = { url: VIDEO, links: [rss("https://e.org/feed")], subscriptions, playable };
-    assert.equal(await pageStatus(page), "available");
-    assert.deepEqual(asked, []);
-  });
-
-  test("YouTube sources and subscribed pages need no check", async () => {
-    const { playable, asked } = checker({});
-    const channel = "https://www.youtube.com/channel/UCabcdefghijklmnopqrstuv";
-    const page = { url: channel, links: [], subscriptions, playable };
-    assert.equal(await pageStatus(page), "available");
-
-    const known = { url: "https://example.org/", links: [rss("/feed")], subscriptions, playable };
-    assert.equal(await pageStatus(known), "subscribed");
+    assert.equal(await pageStatus({ url: CHANNEL_PAGE, links: [], playable }), "available");
     assert.deepEqual(asked, []);
   });
 });
