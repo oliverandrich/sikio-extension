@@ -21,6 +21,7 @@ describe("requests", () => {
       body: undefined,
       // A redirected POST would arrive as a GET without its body.
       redirect: "error",
+      credentials: undefined,
     });
     assert.ok(signal instanceof AbortSignal);
   });

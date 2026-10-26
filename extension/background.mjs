@@ -2,16 +2,19 @@
 
 import { createClient } from "./api.mjs";
 import { ext, pageLinks } from "./ext.mjs";
+import { feedChecker } from "./feeds.mjs";
 import { lookupCache } from "./lookups.mjs";
-import { pageAction, pageStatus } from "./status.mjs";
+import { pageStatus, toolbarState } from "./status.mjs";
 import { syncSubscriptions } from "./sync.mjs";
 
 const SYNC = "sync-subscriptions";
 
-// The number of each tab's latest update. An update that another one overtook leaves the page
-// action alone. The event page may unload, which only empties this map and the cache.
+// The number of each tab's latest update. An update that another one overtook leaves the
+// toolbar button alone. The event page may unload, which only empties this map and the cache.
 const generations = new Map();
 const lookups = lookupCache();
+// storage.session keeps feed answers while the event page unloads, until the browser closes.
+const playable = feedChecker({ storage: ext.storage.session });
 
 // The subscription list changes in Sikio as well, so it is fetched again every 15 minutes.
 function start() {
@@ -63,8 +66,8 @@ async function updateAll() {
   for (const tab of await ext.tabs.query({})) update(tab, { cached: true });
 }
 
-// A tab closed or navigated during an update rejects the page action calls; the next update
-// covers it.
+// A tab closed or navigated during an update rejects the toolbar calls; the next update covers
+// it.
 function update(tab, { cached = false } = {}) {
   const generation = (generations.get(tab.id) ?? 0) + 1;
   generations.set(tab.id, generation);
@@ -73,29 +76,29 @@ function update(tab, { cached = false } = {}) {
 }
 
 async function refresh(tab, cached, current) {
-  if (!/^https?:/.test(tab.url ?? "")) return;
-
-  const links = await pageLinks(tab.id);
   const { instance, token, subscriptions = [] } = await ext.storage.local.get([
     "instance",
     "token",
     "subscriptions",
   ]);
-  const lookup =
-    token &&
-    lookups.lookup(tab.id, (url) => createClient(instance, { token }).lookup(url), { cached });
-  const status = await pageStatus({ url: tab.url, links, subscriptions, lookup });
-  if (!current()) return;
-
-  const action = pageAction(status);
-  if (!action) {
-    await ext.pageAction.hide(tab.id);
+  // Without a connection there is nothing to add, so no page is read and no feed is fetched.
+  if (!token || !/^https?:/.test(tab.url ?? "")) {
+    if (current()) await show(tab.id, "none");
     return;
   }
 
+  const links = await pageLinks(tab.id);
+  const lookup = lookups.lookup(tab.id, (url) => createClient(instance, { token }).lookup(url), {
+    cached,
+  });
+  const status = await pageStatus({ url: tab.url, links, subscriptions, lookup, playable });
+  if (current()) await show(tab.id, status);
+}
+
+async function show(tabId, status) {
+  const shown = toolbarState(status);
   await Promise.all([
-    ext.pageAction.setIcon({ tabId: tab.id, path: action.icon }),
-    ext.pageAction.setTitle({ tabId: tab.id, title: action.title }),
-    ext.pageAction.show(tab.id),
+    ext.action.setIcon({ tabId, path: shown.icon }),
+    ext.action.setTitle({ tabId, title: shown.title }),
   ]);
 }

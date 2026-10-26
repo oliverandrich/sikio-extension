@@ -3,8 +3,10 @@
 import { createClient } from "./api.mjs";
 import { detect } from "./detect.mjs";
 import { ext, pageLinks, report } from "./ext.mjs";
+import { feedChecker } from "./feeds.mjs";
 import { errorMessage } from "./messages.mjs";
 import { placeState, popupModel } from "./popup-model.mjs";
+import { keepPlayable } from "./status.mjs";
 
 const content = document.getElementById("content");
 const NOTHING = "Nothing to add on this page.";
@@ -109,9 +111,12 @@ async function main() {
     return;
   }
 
-  // Only a page the extension detected goes to Sikio, as the API asks.
+  // Only a page the extension detected goes to Sikio, as the API asks. The feed check matches
+  // the toolbar button and shares its answers in storage.session.
   const [tab] = await ext.tabs.query({ active: true, currentWindow: true });
-  if (popupModel(detect(tab.url, await pageLinks(tab.id))).empty) {
+  const playable = feedChecker({ storage: ext.storage.session });
+  const detected = await keepPlayable(detect(tab.url, await pageLinks(tab.id)), tab.url, playable);
+  if (popupModel(detected).empty) {
     report(NOTHING);
     return;
   }

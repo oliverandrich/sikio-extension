@@ -3,18 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { syncSubscriptions } from "../extension/sync.mjs";
-import { fakeFetch } from "./fakes.mjs";
-
-// The part of storage.local that the sync uses, over a plain object.
-function fakeStorage(values) {
-  return {
-    values,
-    get: async (keys) =>
-      Object.fromEntries(keys.filter((k) => k in values).map((k) => [k, values[k]])),
-    set: async (more) => Object.assign(values, more),
-    remove: async (keys) => [].concat(keys).forEach((k) => delete values[k]),
-  };
-}
+import { fakeFetch, fakeStorage } from "./fakes.mjs";
 
 const connected = () => fakeStorage({ instance: "https://sikio.example.org/", token: "t" });
 

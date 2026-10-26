@@ -15,6 +15,7 @@ export function fakeFetch(...responses) {
       headers: init.headers ?? {},
       body: init.body === undefined ? undefined : JSON.parse(init.body),
       redirect: init.redirect,
+      credentials: init.credentials,
       signal: init.signal,
     });
     const next = responses.shift() ?? {};
@@ -24,4 +25,15 @@ export function fakeFetch(...responses) {
   };
 
   return { fetch, requests };
+}
+
+/** Returns a storage area over `values`. `get` and `remove` take a key or an array of keys. */
+export function fakeStorage(values = {}) {
+  return {
+    values,
+    get: async (keys) =>
+      Object.fromEntries([].concat(keys).filter((k) => k in values).map((k) => [k, values[k]])),
+    set: async (more) => Object.assign(values, more),
+    remove: async (keys) => [].concat(keys).forEach((k) => delete values[k]),
+  };
 }

@@ -39,9 +39,9 @@
       "run_at": "document_idle"
     }
   ],
-  "page_action": {
+  "action": {
     "default_title": "Sikio",
-    "default_icon": "icons/available.svg",
+    "default_icon": "icons/sikio-off.svg",
     "default_popup": "popup.html"
   },
   "browser_specific_settings": {

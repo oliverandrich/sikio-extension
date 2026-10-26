@@ -68,8 +68,8 @@ document.getElementById("disconnect").addEventListener("click", async () => {
   report("Disconnected.");
 });
 
-// Firefox lets a person withhold the content script's access to websites, which leaves the page
-// action without anything to show.
+// Firefox lets a person withhold the content script's access to websites, which leaves the
+// toolbar button without anything to show.
 const PAGES = { origins: ext.runtime.getManifest().content_scripts[0].matches };
 const pages = document.getElementById("pages");
 
