@@ -17,6 +17,8 @@ tests and docs.
 
 ## Architecture
 
+- The port to WXT is in progress. `src/` holds the WXT project in TypeScript, tested by Vitest.
+  `extension/` stays the shipped code until its entrypoints move to `src/entrypoints/`.
 - Plain ES modules without a build step. Firefox loads `extension/` as it is.
 - `extension/manifest.json` is Firefox's manifest. `browsers/<browser>.json` is a JSON merge
   patch (RFC 7396) for Chrome and Safari. `mise run dist` writes `dist/<browser>/` from both.
@@ -25,7 +27,8 @@ tests and docs.
   scheme, and the background picks the set.
 - Logic lives in modules without browser APIs, so `node --test` covers it. Browser glue stays
   thin and passes `browser.*` or `fetch` in.
-- No runtime dependency. `web-ext` is the only package, for development.
+- No runtime dependency. pnpm installs the development packages: `wxt`, `typescript`, `vitest`
+  and `web-ext`.
 - Sikio's [API v1](https://github.com/oliverandrich/sikio/blob/main/docs/api.md) is the contract.
   The extension learns about a page only from the page itself. It sends a page URL to Sikio only
   for a page it detected as a source or item. Once connected, it fetches a linked feed without

@@ -3,3 +3,5 @@
 /dist/
 /mise.local.toml
 /.playwright-mcp/
+/.output/
+/.wxt/

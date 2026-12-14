@@ -8,6 +8,9 @@
     "sourceDir": "extension"
   },
   "devDependencies": {
-    "web-ext": "10.7.0"
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "web-ext": "10.7.0",
+    "wxt": "0.21.5"
   }
 }

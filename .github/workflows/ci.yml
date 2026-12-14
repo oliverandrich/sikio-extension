@@ -23,8 +23,8 @@ jobs:
       - uses: jdx/mise-action@v5
       - uses: actions/cache@v6
         with:
-          path: ~/.npm
-          key: npm-${{ hashFiles('package-lock.json') }}
+          path: ~/.local/share/pnpm/store
+          key: pnpm-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Check
         run: mise run check
       - name: Build
