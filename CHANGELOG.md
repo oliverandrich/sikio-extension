@@ -9,7 +9,9 @@ All notable changes to this project are documented here. The format follows
 ### Added
 
 - The options page connects the extension to a Sikio instance. The account confirms in Sikio,
-  and no token is copied by hand.
+  and no token is copied by hand. The sign-in opens in an ordinary tab, which closes once the
+  extension has its token. This needs a Sikio that accepts `/extension/connected` as redirect
+  URI.
 - The toolbar button shows its logo in colour where a page offers a podcast, channel, episode
   or video to add. It is greyed out where a page offers nothing new. Each page load sends the
   page's feed URLs to Sikio's match endpoint, so a subscription changed in Sikio shows at once.

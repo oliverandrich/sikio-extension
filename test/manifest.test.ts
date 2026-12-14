@@ -8,8 +8,13 @@ import { toolbarState } from "@/utils/toolbar";
 import { iconPaths } from "./fakes";
 
 describe("manifest", () => {
-  // identity.launchWebAuthFlow needs a fixed id. Sikio accepts only the redirect URI derived
-  // from it.
+  // Connecting reads the tab's address through the host permission for Sikio.
+  test("no browser asks for the identity permission", () => {
+    for (const browser of ["firefox", "chrome"]) {
+      assert.deepEqual(manifest(browser).permissions, ["storage"], browser);
+    }
+  });
+
   test("firefox has a fixed id and SVG icons, which follow the colour scheme", () => {
     const firefox = manifest("firefox");
     assert.equal(firefox.browser_specific_settings?.gecko?.id, "sikio-extension@andrich.me");

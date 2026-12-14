@@ -14,8 +14,7 @@ const MESSAGES: Record<string, string> = {
   invalid_grant: "The sign-in expired. Connect again.",
   access_denied: "The connection was declined in Sikio.",
   invalid_request: "Sikio refused the request from this browser.",
-  cancelled: "The sign-in window was closed before connecting.",
-  unsupported: "This browser cannot open Sikio's sign-in for extensions.",
+  cancelled: "The sign-in tab was closed before connecting.",
   state_mismatch: "The sign-in did not match this request. Connect again.",
 };
 

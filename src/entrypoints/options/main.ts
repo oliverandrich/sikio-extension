@@ -44,7 +44,7 @@ form.addEventListener("submit", async (event) => {
       return;
     }
 
-    report("Waiting for the sign-in window…");
+    report("Waiting for the sign-in tab…");
     // Only Firefox offers getBrowserInfo.
     const runtime = browser.runtime as typeof browser.runtime & {
       getBrowserInfo?: () => Promise<{ name: string }>;
@@ -52,7 +52,7 @@ form.addEventListener("submit", async (event) => {
     const client = clientLabel(
       ...(await Promise.all([runtime.getBrowserInfo?.(), runtime.getPlatformInfo()])),
     );
-    const token = await connect({ instance: base.href, identity: browser.identity, fetch, client });
+    const token = await connect({ instance: base.href, tabs: browser.tabs, fetch, client });
 
     const previous = await instanceItem.getValue();
     await saveConnection(base.href, token);
@@ -73,6 +73,9 @@ form.addEventListener("submit", async (event) => {
     report(errorMessage(error), true);
   } finally {
     button.disabled = false;
+    // A closed sign-in tab leaves another tab in front, not necessarily this page.
+    const self = await browser.tabs.getCurrent();
+    if (self?.id !== undefined) await browser.tabs.update(self.id, { active: true });
   }
 });
 

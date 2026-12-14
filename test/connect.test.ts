@@ -8,8 +8,6 @@ import { ConnectError, connect, dropRejectedToken } from "@/utils/connect";
 import { challenge, verifier } from "@/utils/pkce";
 import { fakeFetch, fakeStorage } from "./fakes";
 
-const REDIRECT = `https://${"a".repeat(40)}.extensions.allizom.org/`;
-
 describe("pkce", () => {
   // RFC 7636 asks for 43 to 128 characters from the unreserved set.
   test("a verifier is 43 base64url characters and differs each time", () => {
@@ -32,46 +30,74 @@ describe("pkce", () => {
   });
 });
 
-// An identity API that records the URL it opens and returns `respond(url)`.
-function fakeIdentity(respond: (url: URL) => string) {
-  const opened: { url: URL; interactive: boolean }[] = [];
+const INSTANCE = "https://sikio.example.org";
+const REDIRECT = `${INSTANCE}/extension/connected`;
+const TAB = 7;
+
+type Listener = (...args: never[]) => void;
+
+/**
+ * A tabs API that records the URL it opens. Once the tab exists, `respond(url)` names the address
+ * the tab reaches, or "closed" for a tab the person closes. Another tab reaches a forged redirect
+ * first, and the tab passes Sikio's sign-in on its way.
+ */
+function fakeTabs(respond: (url: URL) => string) {
+  const opened: URL[] = [];
+  const removed: number[] = [];
+  const updated = new Set<Listener>();
+  const closed = new Set<Listener>();
+  const event = (set: Set<Listener>) => ({
+    addListener: (listener: Listener) => void set.add(listener),
+    removeListener: (listener: Listener) => void set.delete(listener),
+  });
+  const emit = (set: Set<Listener>, ...args: unknown[]) => {
+    for (const listener of [...set]) (listener as (...a: unknown[]) => void)(...args);
+  };
   return {
     opened,
-    getRedirectURL: () => REDIRECT,
-    launchWebAuthFlow: async ({ url, interactive }: { url: string; interactive: boolean }) => {
-      opened.push({ url: new URL(url), interactive });
-      return respond(new URL(url));
+    removed,
+    listeners: () => updated.size + closed.size,
+    create: async ({ url }: { url: string }) => {
+      opened.push(new URL(url));
+      setTimeout(() => {
+        const reached = respond(new URL(url));
+        if (reached === "closed") return emit(closed, TAB);
+        emit(updated, TAB + 1, { url: `${REDIRECT}#state=forged&code=c` });
+        emit(updated, TAB, { url: `${INSTANCE}/login/` });
+        emit(updated, TAB, { status: "complete" });
+        emit(updated, TAB, { url: reached });
+      });
+      return { id: TAB };
     },
+    remove: async (id: number) => void removed.push(id),
+    onUpdated: event(updated),
+    onRemoved: event(closed),
   };
 }
 
 const answeredWith = (params: Record<string, string>) => (url: URL) =>
-  `${REDIRECT}?${new URLSearchParams({ state: url.searchParams.get("state") ?? "", ...params })}`;
+  `${REDIRECT}#${new URLSearchParams({ state: url.searchParams.get("state") ?? "", ...params })}`;
 
 describe("connect", () => {
-  test("opens Sikio's connect page with a challenge and exchanges the code", async () => {
-    const identity = fakeIdentity(answeredWith({ code: "the code" }));
+  test("opens Sikio's connect page in a tab and exchanges the code", async () => {
+    const tabs = fakeTabs(answeredWith({ code: "the code" }));
     const { fetch, sent } = fakeFetch({ body: { token: "the token" } });
 
-    const token = await connect({
-      instance: "https://sikio.example.org",
-      identity,
-      fetch,
-      client: "Firefox on mac",
-    });
+    const token = await connect({ instance: INSTANCE, tabs, fetch, client: "Firefox on mac" });
 
     assert.equal(token, "the token");
+    assert.deepEqual(tabs.removed, [TAB]);
+    assert.equal(tabs.listeners(), 0);
 
-    const { url, interactive } = identity.opened[0] ?? assert.fail("no window opened");
-    assert.equal(interactive, true);
-    assert.equal(url.origin + url.pathname, "https://sikio.example.org/extension/connect");
+    const url = tabs.opened[0] ?? assert.fail("no tab opened");
+    assert.equal(url.origin + url.pathname, `${INSTANCE}/extension/connect`);
     assert.equal(url.searchParams.get("redirect_uri"), REDIRECT);
     assert.equal(url.searchParams.get("client"), "Firefox on mac");
     assert.match(url.searchParams.get("state") ?? "", /^[A-Za-z0-9_-]{22,}$/);
 
     const exchange = sent(0);
     const body = exchange.body as Record<string, string>;
-    assert.equal(exchange.url, "https://sikio.example.org/api/v1/token");
+    assert.equal(exchange.url, `${INSTANCE}/api/v1/token`);
     assert.equal(body.code, "the code");
     assert.equal(body.redirect_uri, REDIRECT);
     const codeChallenge = url.searchParams.get("code_challenge");
@@ -79,29 +105,34 @@ describe("connect", () => {
   });
 
   test("an instance under a path keeps its path", async () => {
-    const identity = fakeIdentity(answeredWith({ code: "c" }));
+    const tabs = fakeTabs((url) =>
+      `https://e.org/sikio/extension/connected#state=${url.searchParams.get("state")}&code=c`,
+    );
     const { fetch } = fakeFetch({ body: { token: "t" } });
-    await connect({ instance: "https://e.org/sikio", identity, fetch });
-    assert.equal(identity.opened[0]?.url.pathname, "/sikio/extension/connect");
+    await connect({ instance: "https://e.org/sikio", tabs, fetch });
+    assert.equal(tabs.opened[0]?.pathname, "/sikio/extension/connect");
+    const redirect = tabs.opened[0]?.searchParams.get("redirect_uri");
+    assert.equal(redirect, "https://e.org/sikio/extension/connected");
   });
 
   // A redirect with another state belongs to another sign-in.
   test("a redirect with another state is refused before any exchange", async () => {
-    const identity = fakeIdentity(() => `${REDIRECT}?state=forged&code=c`);
+    const tabs = fakeTabs(() => `${REDIRECT}#state=forged&code=c`);
     const { fetch, requests } = fakeFetch();
 
     await assert.rejects(
-      connect({ instance: "https://e.org", identity, fetch }),
+      connect({ instance: INSTANCE, tabs, fetch }),
       (e) => e instanceof ConnectError && e.code === "state_mismatch",
     );
     assert.equal(requests.length, 0);
+    assert.deepEqual(tabs.removed, [TAB]);
   });
 
   test("a refusal from Sikio carries its error", async () => {
     for (const error of ["access_denied", "invalid_request"]) {
-      const identity = fakeIdentity(answeredWith({ error }));
+      const tabs = fakeTabs(answeredWith({ error }));
       await assert.rejects(
-        connect({ instance: "https://e.org", identity, fetch: fakeFetch().fetch }),
+        connect({ instance: INSTANCE, tabs, fetch: fakeFetch().fetch }),
         (e) => e instanceof ConnectError && e.code === error,
         error,
       );
@@ -109,39 +140,30 @@ describe("connect", () => {
   });
 
   test("a redirect without a code is invalid", async () => {
-    const identity = fakeIdentity(answeredWith({}));
+    const tabs = fakeTabs(answeredWith({}));
     await assert.rejects(
-      connect({ instance: "https://e.org", identity, fetch: fakeFetch().fetch }),
+      connect({ instance: INSTANCE, tabs, fetch: fakeFetch().fetch }),
       (e) => e instanceof ConnectError && e.code === "invalid_response",
     );
   });
 
-  // Firefox rejects launchWebAuthFlow when the person closes the window.
-  test("a closed sign-in window is cancelled", async () => {
-    const identity = fakeIdentity(() => {
-      throw new Error("User cancelled or denied access.");
-    });
+  test("a closed tab is cancelled", async () => {
+    const tabs = fakeTabs(() => "closed");
     await assert.rejects(
-      connect({ instance: "https://e.org", identity, fetch: fakeFetch().fetch }),
+      connect({ instance: INSTANCE, tabs, fetch: fakeFetch().fetch }),
       (e) => e instanceof ConnectError && e.code === "cancelled",
     );
+    assert.equal(tabs.listeners(), 0);
+    assert.deepEqual(tabs.removed, []);
   });
 
-  // Firefox for Android has no identity API.
-  test("a browser without launchWebAuthFlow is unsupported", async () => {
+  test("an instance that is no https address is refused before the tab opens", async () => {
+    const tabs = fakeTabs(answeredWith({ code: "c" }));
     await assert.rejects(
-      connect({ instance: "https://e.org", identity: undefined, fetch: fakeFetch().fetch }),
-      (e) => e instanceof ConnectError && e.code === "unsupported",
-    );
-  });
-
-  test("an instance that is no https address is refused before the window opens", async () => {
-    const identity = fakeIdentity(answeredWith({ code: "c" }));
-    await assert.rejects(
-      connect({ instance: "http://e.org", identity, fetch: fakeFetch().fetch }),
+      connect({ instance: "http://e.org", tabs, fetch: fakeFetch().fetch }),
       (e) => e instanceof ApiError && e.code === "invalid_instance",
     );
-    assert.equal(identity.opened.length, 0);
+    assert.equal(tabs.opened.length, 0);
   });
 });
 

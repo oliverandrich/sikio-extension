@@ -24,7 +24,6 @@ test("every known failure has its own message", () => {
     new ApiError(400, "invalid_grant"),
     new ConnectError("access_denied"),
     new ConnectError("invalid_request"),
-    new ConnectError("unsupported"),
     new ConnectError("cancelled"),
     new ConnectError("state_mismatch"),
   ];

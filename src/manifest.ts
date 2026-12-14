@@ -16,14 +16,12 @@ export function manifest(browser: string): UserManifest {
     name: "Sikio",
     description:
       "Subscribe to the page's podcast or channel in Sikio, or add its episode or video.",
-    permissions: ["identity", "storage"],
+    permissions: ["storage"],
     optional_host_permissions: ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
     icons: firefox ? { 48: "icons/sikio.svg", 96: "icons/sikio.svg" } : icon("available"),
     action: { default_title: "Sikio", default_icon: icon("none") },
     ...(firefox && {
       browser_specific_settings: {
-        // identity.launchWebAuthFlow needs a fixed id. Sikio accepts only the redirect URI
-        // derived from it.
         gecko: {
           id: "sikio-extension@andrich.me",
           strict_min_version: "140.0",

@@ -10,8 +10,8 @@ import type { StorageArea } from "./storage-area";
 
 /**
  * A connection that did not complete. `code` is `access_denied` or `invalid_request` from Sikio,
- * `state_mismatch`, `invalid_response` for a redirect without a code, `cancelled` for a closed
- * sign-in window, or `unsupported` for a browser without `identity.launchWebAuthFlow`.
+ * `state_mismatch`, `invalid_response` for a redirect without a code, or `cancelled` for a closed
+ * tab.
  */
 export class ConnectError extends Error {
   code: string;
@@ -23,33 +23,38 @@ export class ConnectError extends Error {
   }
 }
 
-/** The part of `browser.identity` that connecting uses. Firefox for Android lacks the flow. */
-export interface Identity {
-  getRedirectURL(): string;
-  launchWebAuthFlow?(details: { url: string; interactive: boolean }): Promise<string | undefined>;
+interface TabEvent<Args extends unknown[]> {
+  addListener(listener: (...args: Args) => void): void;
+  removeListener(listener: (...args: Args) => void): void;
+}
+
+/** The part of `browser.tabs` that connecting uses. */
+export interface Tabs {
+  create(properties: { url: string }): Promise<{ id?: number }>;
+  remove(tabId: number): Promise<void>;
+  onUpdated: TabEvent<[tabId: number, change: { url?: string }]>;
+  onRemoved: TabEvent<[tabId: number]>;
 }
 
 /**
- * Opens Sikio's connect page through `identity.launchWebAuthFlow` and returns the token for the
- * account that confirms. `client` names the extension in the account's settings. An API failure
- * during the exchange throws an `ApiError`.
+ * Opens Sikio's connect page in a tab and returns the token for the account that confirms.
+ * Sikio then sends the tab to `/extension/connected` with the code in the fragment; the tab's
+ * address is readable through the host permission for Sikio. `client` names the extension in
+ * the account's settings. An API failure during the exchange throws an `ApiError`.
  */
 export async function connect({
   instance,
-  identity,
+  tabs,
   fetch,
   client = "Sikio extension",
 }: {
   instance: string;
-  identity: Identity | undefined;
+  tabs: Tabs;
   fetch?: typeof globalThis.fetch;
   client?: string;
 }): Promise<string> {
-  // Firefox for Android has no identity API.
-  if (!identity?.launchWebAuthFlow) throw new ConnectError("unsupported");
-
   const base = instanceBase(instance);
-  const redirectUri = identity.getRedirectURL();
+  const redirectUri = new URL("extension/connected", base).href;
   const codeVerifier = verifier();
   const state = verifier(16);
 
@@ -61,14 +66,12 @@ export async function connect({
     client,
   }).toString();
 
-  let redirect: URL;
-  try {
-    redirect = new URL((await identity.launchWebAuthFlow({ url: page.href, interactive: true })) ?? "");
-  } catch (cause) {
-    throw new ConnectError("cancelled", { cause });
-  }
+  const { id } = await tabs.create({ url: page.href });
+  if (id === undefined) throw new ConnectError("cancelled");
+  const redirect = await reached(tabs, id, redirectUri);
+  await tabs.remove(id).catch(() => {});
 
-  const params = redirect.searchParams;
+  const params = new URLSearchParams(redirect.hash.slice(1));
   if (params.get("state") !== state) throw new ConnectError("state_mismatch");
   const error = params.get("error");
   if (error !== null) throw new ConnectError(error);
@@ -76,6 +79,30 @@ export async function connect({
   if (!code) throw new ConnectError("invalid_response");
 
   return createClient(instance, { fetch }).exchange(code, codeVerifier, redirectUri);
+}
+
+/** Resolves with the address once tab `tabId` reaches `target`, and rejects if it closes first. */
+function reached(tabs: Tabs, tabId: number, target: string): Promise<URL> {
+  return new Promise((resolve, reject) => {
+    const stop = () => {
+      tabs.onUpdated.removeListener(updated);
+      tabs.onRemoved.removeListener(removed);
+    };
+    const updated = (id: number, { url }: { url?: string }) => {
+      if (id !== tabId || !url) return;
+      const address = new URL(url);
+      if (address.origin + address.pathname !== target) return;
+      stop();
+      resolve(address);
+    };
+    const removed = (id: number) => {
+      if (id !== tabId) return;
+      stop();
+      reject(new ConnectError("cancelled"));
+    };
+    tabs.onUpdated.addListener(updated);
+    tabs.onRemoved.addListener(removed);
+  });
 }
 
 /**
