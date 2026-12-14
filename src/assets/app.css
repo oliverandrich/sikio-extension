@@ -95,6 +95,16 @@
   color-scheme: light dark;
 }
 
+/* Tailwind 4 preflight gives buttons the default cursor. Pressable elements get the pointer, as
+   in Sikio. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary {
+    cursor: pointer;
+  }
+}
+
 /* Chrome gives extension pages an unlayered body font, system-ui at 75%, which beats every
    Tailwind layer. This rule is unlayered too and comes later. */
 body {
