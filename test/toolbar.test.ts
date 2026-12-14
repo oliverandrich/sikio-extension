@@ -2,22 +2,23 @@
 
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { describe, test } from "node:test";
-import { dropStatus, keepStatus, redraw, toolbarState } from "../extension/toolbar.mjs";
-import { fakeStorage, iconPaths } from "./fakes.mjs";
+import { describe, test } from "vitest";
+import type { PageStatus } from "@/utils/status";
+import { dropStatus, keepStatus, redraw, toolbarState } from "@/utils/toolbar";
+import { fakeStorage, iconPaths } from "./fakes";
 
 describe("toolbarState", () => {
   // The logo is in colour only where there is something to add. No badge marks the rest.
   test("only available shows the logo in colour", () => {
     assert.equal(toolbarState("available").icon, "icons/sikio.svg");
-    for (const status of ["none", "subscribed", "in_library"]) {
+    for (const status of ["none", "subscribed", "in_library"] as const) {
       assert.equal(toolbarState(status).icon, "icons/sikio-off.svg", status);
     }
   });
 
   // Chrome and Safari show only PNG, which cannot follow the colour scheme.
   test("PNG icons come in every toolbar size from the scheme's set", () => {
-    const sizes = (scheme, name) => ({
+    const sizes = (scheme: string, name: string) => ({
       16: `icons/${scheme}/${name}-16.png`,
       32: `icons/${scheme}/${name}-32.png`,
       48: `icons/${scheme}/${name}-48.png`,
@@ -32,7 +33,7 @@ describe("toolbarState", () => {
   });
 
   test("every icon exists", () => {
-    for (const status of ["none", "available"]) {
+    for (const status of ["none", "available"] as const) {
       for (const options of [{}, { png: true }, { png: true, dark: true }]) {
         const { icon } = toolbarState(status, options);
         for (const file of iconPaths(icon)) {
@@ -43,7 +44,7 @@ describe("toolbarState", () => {
   });
 
   test("every state has its own title", () => {
-    const states = ["none", "available", "subscribed", "in_library"];
+    const states: PageStatus[] = ["none", "available", "subscribed", "in_library"];
     assert.equal(new Set(states.map((s) => toolbarState(s).title)).size, states.length);
   });
 });
@@ -54,13 +55,15 @@ describe("redraw", () => {
     const storage = fakeStorage();
     await keepStatus(storage, 1, "available");
     await keepStatus(storage, 2, "none");
-    const shown = [];
-    const refreshed = [];
+    const shown: [number, PageStatus][] = [];
+    const refreshed: number[] = [];
 
     await redraw({
       storage,
       tabs: [{ id: 1 }, { id: 2 }, { id: 3 }],
-      show: async (tabId, status) => shown.push([tabId, status]),
+      show: async (tabId, status) => {
+        shown.push([tabId, status]);
+      },
       refresh: (tab) => refreshed.push(tab.id),
     });
 
@@ -75,9 +78,14 @@ describe("redraw", () => {
     const storage = fakeStorage();
     await keepStatus(storage, 1, "subscribed");
     await dropStatus(storage, 1);
-    const refreshed = [];
+    const refreshed: number[] = [];
 
-    await redraw({ storage, tabs: [{ id: 1 }], show: async () => {}, refresh: (tab) => refreshed.push(tab.id) });
+    await redraw({
+      storage,
+      tabs: [{ id: 1 }],
+      show: async () => {},
+      refresh: (tab) => refreshed.push(tab.id),
+    });
 
     assert.deepEqual(refreshed, [1]);
     assert.deepEqual(storage.values, {});

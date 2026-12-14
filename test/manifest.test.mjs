@@ -3,10 +3,10 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { describe, test } from "node:test";
-import { toolbarState } from "../extension/toolbar.mjs";
+import { toolbarState } from "../src/utils/toolbar.ts";
 import { browserManifest, mergePatch } from "../scripts/manifests.mjs";
 import manifest from "../extension/manifest.json" with { type: "json" };
-import { iconPaths } from "./fakes.mjs";
+import { iconPaths } from "./fakes.ts";
 
 // Firefox needs a fixed id for identity.launchWebAuthFlow. Sikio accepts only the redirect URI
 // derived from it.

@@ -2,11 +2,11 @@
 
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { describe, test } from "node:test";
-import { ApiError } from "../extension/api.mjs";
-import { ConnectError, connect, dropRejectedToken } from "../extension/connect.mjs";
-import { challenge, verifier } from "../extension/pkce.mjs";
-import { fakeFetch, fakeStorage } from "./fakes.mjs";
+import { describe, test } from "vitest";
+import { ApiError } from "@/utils/api";
+import { ConnectError, connect, dropRejectedToken } from "@/utils/connect";
+import { challenge, verifier } from "@/utils/pkce";
+import { fakeFetch, fakeStorage } from "./fakes";
 
 const REDIRECT = `https://${"a".repeat(40)}.extensions.allizom.org/`;
 
@@ -33,25 +33,25 @@ describe("pkce", () => {
 });
 
 // An identity API that records the URL it opens and returns `respond(url)`.
-function fakeIdentity(respond) {
-  const opened = [];
+function fakeIdentity(respond: (url: URL) => string) {
+  const opened: { url: URL; interactive: boolean }[] = [];
   return {
     opened,
     getRedirectURL: () => REDIRECT,
-    launchWebAuthFlow: async ({ url, interactive }) => {
+    launchWebAuthFlow: async ({ url, interactive }: { url: string; interactive: boolean }) => {
       opened.push({ url: new URL(url), interactive });
       return respond(new URL(url));
     },
   };
 }
 
-const answeredWith = (params) => (url) =>
-  `${REDIRECT}?${new URLSearchParams({ state: url.searchParams.get("state"), ...params })}`;
+const answeredWith = (params: Record<string, string>) => (url: URL) =>
+  `${REDIRECT}?${new URLSearchParams({ state: url.searchParams.get("state") ?? "", ...params })}`;
 
 describe("connect", () => {
   test("opens Sikio's connect page with a challenge and exchanges the code", async () => {
     const identity = fakeIdentity(answeredWith({ code: "the code" }));
-    const { fetch, requests } = fakeFetch({ body: { token: "the token" } });
+    const { fetch, sent } = fakeFetch({ body: { token: "the token" } });
 
     const token = await connect({
       instance: "https://sikio.example.org",
@@ -62,26 +62,27 @@ describe("connect", () => {
 
     assert.equal(token, "the token");
 
-    const [{ url, interactive }] = identity.opened;
+    const { url, interactive } = identity.opened[0] ?? assert.fail("no window opened");
     assert.equal(interactive, true);
     assert.equal(url.origin + url.pathname, "https://sikio.example.org/extension/connect");
     assert.equal(url.searchParams.get("redirect_uri"), REDIRECT);
     assert.equal(url.searchParams.get("client"), "Firefox on mac");
-    assert.match(url.searchParams.get("state"), /^[A-Za-z0-9_-]{22,}$/);
+    assert.match(url.searchParams.get("state") ?? "", /^[A-Za-z0-9_-]{22,}$/);
 
-    const [exchange] = requests;
+    const exchange = sent(0);
+    const body = exchange.body as Record<string, string>;
     assert.equal(exchange.url, "https://sikio.example.org/api/v1/token");
-    assert.equal(exchange.body.code, "the code");
-    assert.equal(exchange.body.redirect_uri, REDIRECT);
-    const sent = url.searchParams.get("code_challenge");
-    assert.equal(await challenge(exchange.body.code_verifier), sent);
+    assert.equal(body.code, "the code");
+    assert.equal(body.redirect_uri, REDIRECT);
+    const codeChallenge = url.searchParams.get("code_challenge");
+    assert.equal(await challenge(body.code_verifier ?? ""), codeChallenge);
   });
 
   test("an instance under a path keeps its path", async () => {
     const identity = fakeIdentity(answeredWith({ code: "c" }));
     const { fetch } = fakeFetch({ body: { token: "t" } });
     await connect({ instance: "https://e.org/sikio", identity, fetch });
-    assert.equal(identity.opened[0].url.pathname, "/sikio/extension/connect");
+    assert.equal(identity.opened[0]?.url.pathname, "/sikio/extension/connect");
   });
 
   // A redirect with another state belongs to another sign-in.
@@ -138,7 +139,7 @@ describe("connect", () => {
     const identity = fakeIdentity(answeredWith({ code: "c" }));
     await assert.rejects(
       connect({ instance: "http://e.org", identity, fetch: fakeFetch().fetch }),
-      (e) => e.code === "invalid_instance",
+      (e) => e instanceof ApiError && e.code === "invalid_instance",
     );
     assert.equal(identity.opened.length, 0);
   });
@@ -164,5 +165,11 @@ describe("dropRejectedToken", () => {
     const storage = fakeStorage({ token: "old" });
     await dropRejectedToken(storage, "old", new ApiError(429, "rate_limited"));
     assert.deepEqual(storage.values, { token: "old" });
+  });
+
+  test("a rejection without its class removes the token too", async () => {
+    const storage = fakeStorage({ token: "old" });
+    await dropRejectedToken(storage, "old", { code: "invalid_token" });
+    assert.deepEqual(storage.values, {});
   });
 });

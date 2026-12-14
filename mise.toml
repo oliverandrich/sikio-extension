@@ -27,7 +27,7 @@ run = ["gitleaks git --redact --no-banner", "web-ext lint --warnings-as-errors"]
 description = "Run the module tests"
 depends = ["setup"]
 # node --test runs the modules not yet ported to TypeScript.
-run = ["node --test test/", "vitest run --passWithNoTests"]
+run = ["node --test \"test/*.test.mjs\"", "vitest run"]
 
 [tasks.typecheck]
 description = "Check the TypeScript types"

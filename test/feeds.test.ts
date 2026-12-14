@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import assert from "node:assert/strict";
-import { describe, test } from "node:test";
-import { feedChecker, fetchable, playableFeed } from "../extension/feeds.mjs";
-import { fakeFetch, fakeStorage } from "./fakes.mjs";
+import { describe, test } from "vitest";
+import { feedChecker, fetchable, playableFeed } from "@/utils/feeds";
+import { fakeFetch, fakeStorage } from "./fakes";
 
-const rss = (body, attrs = "") =>
+const rss = (body: string, attrs = "") =>
   `<?xml version="1.0"?><rss version="2.0"${attrs}>` +
   `<channel><title>T</title>${body}</channel></rss>`;
-const item = (inner) => `<item><title>I</title>${inner}</item>`;
+const item = (inner: string) => `<item><title>I</title>${inner}</item>`;
 
 // The rules follow Sikio's parser, which rejects feeds without anything to play.
 describe("playableFeed", () => {
@@ -118,15 +118,15 @@ describe("fetchable", () => {
 
 describe("feedChecker", () => {
   test("fetches a feed once without cookies and with a timeout, and keeps the answer", async () => {
-    const { fetch, requests } = fakeFetch({ raw: PODCAST });
+    const { fetch, requests, sent } = fakeFetch({ raw: PODCAST });
     const playable = feedChecker({ fetch, storage: fakeStorage() });
 
     assert.equal(await playable(URL_A, PAGE), true);
     assert.equal(await playable(URL_A, PAGE), true);
     assert.equal(requests.length, 1);
-    assert.equal(requests[0].url, URL_A);
-    assert.equal(requests[0].credentials, "omit");
-    assert.ok(requests[0].signal instanceof AbortSignal);
+    assert.equal(sent(0).url, URL_A);
+    assert.equal(sent(0).credentials, "omit");
+    assert.ok(sent(0).signal instanceof AbortSignal);
   });
 
   test("an answer older than a day is fetched again", async () => {
@@ -175,7 +175,7 @@ describe("feedChecker", () => {
     const fail = async () => {
       throw new Error("quota");
     };
-    const playable = feedChecker({ fetch, storage: { get: fail, set: fail } });
+    const playable = feedChecker({ fetch, storage: { get: fail, set: fail, remove: fail } });
 
     assert.equal(await playable(URL_A, PAGE), true);
   });

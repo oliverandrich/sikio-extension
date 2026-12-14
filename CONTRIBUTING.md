@@ -19,8 +19,8 @@ changed.
 - `extension/`: everything the browser loads, and nothing else. `webExt.sourceDir` in
   `package.json` points `web-ext` at it, so tests and tooling stay out of the package.
 - `src/`: the WXT project in TypeScript. `wxt.config.ts` configures it.
-- `test/`: tests for the modules under `extension/` and `scripts/`, run by node's own test runner.
-  `*.test.ts` files test `src/` and run in Vitest.
+- `test/`: `*.test.ts` files test `src/` and run in Vitest. `*.test.mjs` files test
+  `extension/` and `scripts/` and run in node's own test runner.
 - `browsers/`: a JSON merge patch per browser other than Firefox, applied to
   `extension/manifest.json`.
 - `scripts/`: `dist.mjs` writes `dist/chrome/` and `dist/safari/` from `extension/` and

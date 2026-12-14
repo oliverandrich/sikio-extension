@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import assert from "node:assert/strict";
-import { test } from "node:test";
-import { popupModel } from "../extension/popup-model.mjs";
+import { test } from "vitest";
+import type { LookupSource } from "@/utils/api";
+import { popupModel } from "@/utils/popup-model";
 
-const source = (more) => ({
+const source = (more: Partial<LookupSource> = {}): LookupSource => ({
   feed_url: "https://e.org/feed",
   kind: "podcast",
   title: "Show",
@@ -13,8 +14,8 @@ const source = (more) => ({
   ...more,
 });
 
-const shownItem = (place) =>
-  popupModel({ item: { title: "Ep", source: "Show", place } }).item;
+const shownItem = (place: string | null) =>
+  popupModel({ item: { title: "Ep", source: "Show", place } }).item ?? assert.fail("no item");
 
 test("sources carry their feed, title, kind name and state", () => {
   const model = popupModel({ sources: [source(), source({ kind: "youtube", subscribed: true })] });
@@ -29,7 +30,7 @@ test("sources carry their feed, title, kind name and state", () => {
 
 test("a source without a title shows its feed address", () => {
   const [shown] = popupModel({ sources: [source({ title: "" })] }).sources;
-  assert.equal(shown.title, "https://e.org/feed");
+  assert.equal(shown?.title, "https://e.org/feed");
 });
 
 test("an item names its place, or none while the library lacks it", () => {

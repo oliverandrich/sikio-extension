@@ -1,19 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import assert from "node:assert/strict";
-import { describe, test } from "node:test";
-import { ApiError, createClient, hostPattern, instanceBase } from "../extension/api.mjs";
-import { fakeFetch } from "./fakes.mjs";
+import { describe, test } from "vitest";
+import { ApiError, createClient, hostPattern, instanceBase } from "@/utils/api";
+import { type FakeFetch, type FakeResponse, fakeFetch } from "./fakes";
 
-const client = (fake, token = "secret") =>
-  createClient("https://sikio.example.org", { token, fetch: fake.fetch });
+// A null token sends no Authorization header.
+const client = (fake: FakeFetch, token: string | null = "secret") =>
+  createClient("https://sikio.example.org", { token: token ?? undefined, fetch: fake.fetch });
 
 describe("requests", () => {
   test("a request sends the token and refuses redirects", async () => {
     const fake = fakeFetch({ body: { sources: [], item: null } });
 
     await client(fake).lookup("https://e.org/ep");
-    const [{ signal, ...request }] = fake.requests;
+    const { signal, ...request } = fake.sent(0);
     assert.deepEqual(request, {
       url: "https://sikio.example.org/api/v1/lookup",
       method: "POST",
@@ -36,9 +37,9 @@ describe("requests", () => {
     const fake = fakeFetch({ body: answer });
 
     assert.deepEqual(await client(fake).match(["https://e.org/feed"], ["UCx"]), answer);
-    assert.equal(fake.requests[0].method, "POST");
-    assert.equal(fake.requests[0].url, "https://sikio.example.org/api/v1/subscriptions/match");
-    assert.deepEqual(fake.requests[0].body, {
+    assert.equal(fake.sent(0).method, "POST");
+    assert.equal(fake.sent(0).url, "https://sikio.example.org/api/v1/subscriptions/match");
+    assert.deepEqual(fake.sent(0).body, {
       feed_urls: ["https://e.org/feed"],
       channel_ids: ["UCx"],
     });
@@ -71,7 +72,7 @@ describe("requests", () => {
         ["POST", "/api/v1/items", { url: "https://e.org/ep", at: "queue" }],
       ],
     );
-    assert.equal(fake.requests[0].headers["content-type"], "application/json");
+    assert.equal(fake.sent(0).headers["content-type"], "application/json");
   });
 
   test("exchange trades the code and verifier for a token without one", async () => {
@@ -80,9 +81,9 @@ describe("requests", () => {
 
     const redirect = "https://id.extensions.allizom.org/";
     assert.equal(await api.exchange("code", "verifier", redirect), "new");
-    assert.equal(fake.requests[0].url, "https://sikio.example.org/api/v1/token");
-    assert.equal(fake.requests[0].headers.authorization, undefined);
-    assert.deepEqual(fake.requests[0].body, {
+    assert.equal(fake.sent(0).url, "https://sikio.example.org/api/v1/token");
+    assert.equal(fake.sent(0).headers.authorization, undefined);
+    assert.deepEqual(fake.sent(0).body, {
       code: "code",
       code_verifier: "verifier",
       redirect_uri: redirect,
@@ -93,7 +94,7 @@ describe("requests", () => {
     for (const instance of ["https://e.org/sikio", "https://e.org/sikio/"]) {
       const fake = fakeFetch({ body: { sources: [], item: null } });
       await createClient(instance, { token: "t", fetch: fake.fetch }).lookup("https://e.org/ep");
-      assert.equal(fake.requests[0].url, "https://e.org/sikio/api/v1/lookup");
+      assert.equal(fake.sent(0).url, "https://e.org/sikio/api/v1/lookup");
     }
   });
 });
@@ -137,7 +138,7 @@ test("hostPattern names the instance host without its port", () => {
 });
 
 describe("errors", () => {
-  const failure = async (response) => {
+  const failure = async (response: FakeResponse | Error): Promise<ApiError> => {
     const error = await client(fakeFetch(response))
       .lookup("https://e.org/ep")
       .catch((e) => e);
@@ -152,7 +153,7 @@ describe("errors", () => {
   });
 
   test("a 429 carries Retry-After in seconds, given as seconds or an HTTP date", async () => {
-    const retry = async (value) => {
+    const retry = async (value: string) => {
       const headers = { "retry-after": value };
       const error = await failure({ status: 429, body: { error: "rate_limited" }, headers });
       assert.equal(error.code, "rate_limited");
@@ -161,7 +162,7 @@ describe("errors", () => {
 
     assert.equal(await retry("17"), 17);
     const seconds = await retry(new Date(Date.now() + 60_000).toUTCString());
-    assert.ok(seconds > 55 && seconds <= 60, String(seconds));
+    assert.ok(seconds !== null && seconds > 55 && seconds <= 60, String(seconds));
     assert.equal(await retry("17s"), null);
     assert.equal(await retry("-5"), null);
   });

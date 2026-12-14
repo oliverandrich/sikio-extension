@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import assert from "node:assert/strict";
-import { describe, test } from "node:test";
-import { ApiError } from "../extension/api.mjs";
-import { pageStatus } from "../extension/status.mjs";
+import { describe, test } from "vitest";
+import { ApiError } from "@/utils/api";
+import { pageStatus } from "@/utils/status";
 
-const rss = (href) => ({ rel: "alternate", type: "application/rss+xml", href });
+const rss = (href: string) => ({ rel: "alternate", type: "application/rss+xml", href });
 const VIDEO = "https://www.youtube.com/watch?v=abcdefghijk";
 const CHANNEL = "UCabcdefghijklmnopqrstuv";
 const CHANNEL_PAGE = `https://www.youtube.com/channel/${CHANNEL}`;
 
-// A fake that records its calls and returns `answer` or throws it.
-function recorder(answer) {
-  const calls = [];
-  const fn = async (...args) => {
+// A fake that records its calls and returns `answer` or throws it. A thrown answer returns never.
+function recorder<R>(answer: R | Error) {
+  const calls: unknown[][] = [];
+  const fn = async (...args: unknown[]): Promise<R> => {
     calls.push(args);
     if (answer instanceof Error) throw answer;
     return answer;
@@ -22,9 +22,12 @@ function recorder(answer) {
 }
 
 // A match that reports `feedUrls` and `channelIds` as subscribed, as Sikio does.
-function fakeMatch({ feedUrls = [], channelIds = [] } = {}) {
-  const calls = [];
-  const match = async (urls, ids) => {
+function fakeMatch({
+  feedUrls = [],
+  channelIds = [],
+}: { feedUrls?: string[]; channelIds?: string[] } = {}) {
+  const calls: [string[], string[]][] = [];
+  const match = async (urls: string[], ids: string[]) => {
     calls.push([urls, ids]);
     return {
       feed_urls: urls.filter((u) => feedUrls.includes(u)),
@@ -48,7 +51,7 @@ describe("pageStatus", () => {
     const { fn: lookup, calls: lookups } = recorder({ sources: [], item: null });
     const { match, calls } = fakeMatch({ feedUrls: ["https://example.org/feed"] });
 
-    const page = (url) => ({ url, links: [rss("/feed")], lookup, match });
+    const page = (url: string) => ({ url, links: [rss("/feed")], lookup, match });
     assert.equal(await pageStatus(page("https://example.org/")), "subscribed");
     assert.equal(await pageStatus(page("https://other.example.org/")), "available");
     assert.deepEqual(calls, [
@@ -61,7 +64,7 @@ describe("pageStatus", () => {
   test("a channel page asks match with its channel id", async () => {
     const { match, calls } = fakeMatch({ channelIds: [CHANNEL] });
     assert.equal(await pageStatus({ url: CHANNEL_PAGE, links: [], match }), "subscribed");
-    assert.deepEqual(calls[0][1], [CHANNEL]);
+    assert.deepEqual(calls[0]?.[1], [CHANNEL]);
   });
 
   test("an item the library holds is in_library", async () => {
@@ -101,13 +104,13 @@ describe("pageStatus", () => {
   });
 
   test("a failed lookup falls back to the page's sources", async () => {
-    const { fn: lookup } = recorder(new ApiError(0, "unreachable"));
+    const { fn: lookup } = recorder<never>(new ApiError(0, "unreachable"));
     assert.equal(await pageStatus({ url: VIDEO, links: [], lookup }), "available");
   });
 
   // What the page offers is still known; the popup shows the rest.
   test("a failed match leaves the page available", async () => {
-    const { fn: match } = recorder(new ApiError(429, "rate_limited"));
+    const { fn: match } = recorder<never>(new ApiError(429, "rate_limited"));
     const page = { url: "https://example.org/", links: [rss("/feed")], match };
     assert.equal(await pageStatus(page), "available");
   });
@@ -117,7 +120,7 @@ describe("pageStatus", () => {
     const { match, calls } = fakeMatch({ feedUrls: ["https://e.org/f0"] });
     const links = Array.from({ length: 60 }, (_, n) => rss(`/f${n}`));
     assert.equal(await pageStatus({ url: "https://e.org/", links, match }), "subscribed");
-    assert.equal(calls[0][0].length, 50);
+    assert.equal(calls[0]?.[0].length, 50);
   });
 
   // Sikio has nothing to match for an Apple Podcasts page, which names no feed.
@@ -131,9 +134,9 @@ describe("pageStatus", () => {
 
 // Sikio rejects news and blog feeds, so a page that links only those offers nothing.
 describe("pageStatus with a feed check", () => {
-  const checker = (answers) => {
-    const asked = [];
-    const playable = async (url, pageUrl) => {
+  const checker = (answers: Record<string, boolean>) => {
+    const asked: [string, string][] = [];
+    const playable = async (url: string, pageUrl: string) => {
       asked.push([url, pageUrl]);
       return answers[url] ?? false;
     };

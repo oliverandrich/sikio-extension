@@ -1,51 +1,65 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import assert from "node:assert/strict";
-import { describe, test } from "node:test";
-import { dropPreview, prepare, preview } from "../extension/previews.mjs";
+import { describe, test } from "vitest";
+import type { LookupResult } from "@/utils/api";
+import { dropPreview, prepare, preview, type StorageChanged } from "@/utils/previews";
+import type { StorageArea } from "@/utils/storage-area";
+
+type Listener = Parameters<StorageChanged["addListener"]>[0];
+type Changes = Parameters<Listener>[0];
 
 const PAGE = "https://e.org/ep";
-const ANSWER = { sources: [], item: { title: "Ep", place: null } };
+const ANSWER: LookupResult = { sources: [], item: { title: "Ep", place: null } };
 const MINUTE_MS = 60 * 1000;
 
 // A storage.session over a plain object, with its onChanged event.
 function fakeSession() {
-  const values = {};
-  const listeners = new Set();
-  const emit = (changes) => {
+  const values: Record<string, Record<string, unknown>> = {};
+  const listeners = new Set<Listener>();
+  const emit = (changes: Changes) => {
     for (const listener of listeners) listener(changes, "session");
   };
 
   return {
     values,
     storage: {
-      get: async (key) => (key in values ? { [key]: values[key] } : {}),
-      set: async (more) => {
+      // The modules read and remove one key at a time.
+      get: async (key: string) => (key in values ? { [key]: values[key] } : {}),
+      set: async (more: Record<string, unknown>) => {
         Object.assign(values, more);
         emit(Object.fromEntries(Object.entries(more).map(([k, v]) => [k, { newValue: v }])));
       },
-      remove: async (key) => {
+      remove: async (key: string) => {
         delete values[key];
         emit({ [key]: {} });
       },
-    },
+    } satisfies StorageArea,
     onChanged: {
-      addListener: (listener) => listeners.add(listener),
-      removeListener: (listener) => listeners.delete(listener),
-    },
+      addListener: (listener) => {
+        listeners.add(listener);
+      },
+      removeListener: (listener) => {
+        listeners.delete(listener);
+      },
+    } satisfies StorageChanged,
   };
 }
 
 // A lookup that answers when the test calls `answer` or `fail`.
 function heldLookup() {
-  let answer;
-  let fail;
+  let answer: (value: LookupResult) => void = () => {};
+  let fail: (error: Error) => void = () => {};
   const lookup = () =>
-    new Promise((resolve, reject) => {
+    new Promise<LookupResult>((resolve, reject) => {
       answer = resolve;
       fail = reject;
     });
-  return { lookup, answer: (value) => answer(value), fail: (error) => fail(error) };
+  return {
+    lookup,
+    answer: (value: LookupResult) => answer(value),
+    fail: (error: Error) => fail(error),
+  };
 }
 
 describe("previews", () => {
@@ -53,7 +67,7 @@ describe("previews", () => {
     const session = fakeSession();
     await prepare({ storage: session.storage, tabId: 1, url: PAGE, lookup: async () => ANSWER });
 
-    const ask = (tabId, url) => preview({ ...session, tabId, url });
+    const ask = (tabId: number, url: string) => preview({ ...session, tabId, url });
     assert.deepEqual(await ask(1, PAGE), ANSWER);
     assert.equal(await ask(2, PAGE), null);
     assert.equal(await ask(1, `${PAGE}/2`), null);
@@ -99,7 +113,7 @@ describe("previews", () => {
     newer.answer(ANSWER);
     await second;
     assert.deepEqual(await waiting, ANSWER);
-    assert.deepEqual(session.values["preview:1"].answer, ANSWER);
+    assert.deepEqual(session.values["preview:1"]?.answer, ANSWER);
   });
 
   test("a closed tab leaves nothing to wait for", async () => {

@@ -2,7 +2,13 @@
   "extends": "./.wxt/tsconfig.json",
   "compilerOptions": {
     "strict": true,
-    "noUncheckedIndexedAccess": true
+    "noUncheckedIndexedAccess": true,
+    "erasableSyntaxOnly": true
   },
-  "include": ["src", "test", "*.config.ts", ".wxt/wxt.d.ts"]
+  "include": [
+    "src",
+    "test",
+    "*.config.ts",
+    ".wxt/wxt.d.ts"
+  ]
 }

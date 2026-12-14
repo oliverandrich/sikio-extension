@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import assert from "node:assert/strict";
-import { describe, test } from "node:test";
-import { detect } from "../extension/detect.mjs";
+import { describe, test } from "vitest";
+import { detect } from "@/utils/detect";
 
-const rss = (href) => ({ rel: "alternate", type: "application/rss+xml", href });
+const rss = (href: string) => ({ rel: "alternate", type: "application/rss+xml", href });
 const CHANNEL = "UCabcdefghijklmnopqrstuv";
 const channelFeed = (host = "www.youtube.com") =>
   `https://${host}/feeds/videos.xml?channel_id=${CHANNEL}`;
@@ -138,8 +138,8 @@ describe("detect", () => {
       item: null,
     });
 
-    assert.equal(detect(`${show}/?i=1000732457061`, []).item.kind, "podcast");
-    assert.equal(detect(`${show}/`, []).sources[0].kind, "apple");
+    assert.equal(detect(`${show}/?i=1000732457061`, []).item?.kind, "podcast");
+    assert.equal(detect(`${show}/`, []).sources[0]?.kind, "apple");
   });
 
   test("a page without links or patterns offers nothing", () => {

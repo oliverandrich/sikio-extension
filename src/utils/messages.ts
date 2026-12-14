@@ -2,7 +2,9 @@
 
 // Text for the options page and the popup.
 
-const MESSAGES = {
+import { hasCode } from "./errors";
+
+const MESSAGES: Record<string, string> = {
   invalid_instance: "Enter the https address of your Sikio, such as https://sikio.example.org.",
   unreachable: "Sikio cannot be reached. Check the address and your connection.",
   timeout: "Sikio did not respond in time. Try again.",
@@ -20,17 +22,21 @@ const MESSAGES = {
 const GENERAL = "Something went wrong in Sikio. Try again later.";
 
 /** Returns the name Sikio lists for this browser, such as "Firefox on mac". */
-export function clientLabel(browserInfo, platformInfo) {
+export function clientLabel(
+  browserInfo: { name?: string } | undefined,
+  platformInfo: { os?: string } | undefined,
+): string {
   const browser = browserInfo?.name ?? "Browser";
   return platformInfo?.os ? `${browser} on ${platformInfo.os}` : browser;
 }
 
 /** Returns a sentence for an `ApiError`, a `ConnectError` or any other failure. */
-export function errorMessage(error) {
-  if (error?.code === "rate_limited") {
+export function errorMessage(error: unknown): string {
+  if (!hasCode(error)) return GENERAL;
+  if (error.code === "rate_limited") {
     const wait = error.retryAfter ? ` Wait ${error.retryAfter} seconds.` : "";
     return `Too many requests to Sikio.${wait}`;
   }
 
-  return MESSAGES[error?.code] ?? GENERAL;
+  return MESSAGES[error.code] ?? GENERAL;
 }

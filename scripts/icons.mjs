@@ -5,7 +5,7 @@
 
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
-import { TOOLBAR_SIZES } from "../extension/toolbar.mjs";
+import { TOOLBAR_SIZES } from "../src/utils/toolbar.ts";
 
 const NAMES = ["sikio", "sikio-off"];
 const MEDIA = /^\s*@media \(prefers-color-scheme: dark\) \{ (.*) \}\n/m;

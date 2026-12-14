@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-const KINDS = {
+import type { LookupResult } from "./api";
+
+export type Action = "inbox" | "queue";
+
+const KINDS: Record<string, string> = {
   podcast: "Podcast",
   youtube: "YouTube channel",
   peertube: "PeerTube channel",
   mediathek: "Mediathek series",
 };
 
-const PLACES = {
+const PLACES: Record<string, string> = {
   queue: "In your queue",
   inbox: "In your inbox",
   heard: "Heard",
@@ -18,9 +22,16 @@ const PLACES = {
  * Returns the text for an item's place, null for a place the library lacks, and the actions it
  * offers. Adding to the inbox leaves a known item where it is, so only the queue moves it.
  */
-export function placeState(place) {
-  const actions = !place ? ["inbox", "queue"] : place === "queue" ? [] : ["queue"];
-  return { place: PLACES[place] ?? null, actions };
+export function placeState(place: string | null | undefined): {
+  place: string | null;
+  actions: Action[];
+} {
+  const actions: Action[] = !place
+    ? ["inbox", "queue"]
+    : place === "queue"
+      ? []
+      : ["queue"];
+  return { place: (place && PLACES[place]) ?? null, actions };
 }
 
 /**
@@ -28,7 +39,7 @@ export function placeState(place) {
  * the item with its place, and `empty`. Artwork stays out, so no third-party server sees the
  * request.
  */
-export function popupModel({ sources = [], item = null }) {
+export function popupModel({ sources = [], item = null }: LookupResult) {
   return {
     sources: sources.map((s) => ({
       feedUrl: s.feed_url,

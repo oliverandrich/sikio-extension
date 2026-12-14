@@ -10,14 +10,37 @@ const VIDEO_ID = /^[\w-]{11}$/;
 const PEERTUBE_ID =
   /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[1-9A-HJ-NP-Za-km-z]{22})$/i;
 const APPLE_SHOW = /\/podcast\/(?:[^/]+\/)?id\d+\/?$/;
-const NOTHING = { sources: [], item: null };
+
+/** The attributes of a page's <link> element. */
+export interface PageLink {
+  rel: string | null;
+  type: string | null;
+  href: string;
+}
+
+export type Source =
+  | { kind: "feed"; feedUrl: string }
+  | { kind: "youtube"; feedUrl: string; channelId: string }
+  | { kind: "apple"; pageUrl: string };
+
+export interface Item {
+  kind: "youtube" | "peertube" | "podcast";
+  url: string;
+}
+
+export interface Detected {
+  sources: Source[];
+  item: Item | null;
+}
+
+const NOTHING: Detected = { sources: [], item: null };
 
 /**
  * Returns `{sources, item}` for a page. `links` holds the `rel`, `type` and `href` attributes of
  * the page's <link> elements. A source has a `kind` and a `feedUrl`, a `channelId` or a
  * `pageUrl`. `item` is `{kind, url}` for a video or episode address, otherwise null.
  */
-export function detect(pageUrl, links) {
+export function detect(pageUrl: string | undefined, links: PageLink[]): Detected {
   const page = webAddress(pageUrl);
   if (!page) return NOTHING;
 
@@ -25,48 +48,48 @@ export function detect(pageUrl, links) {
   return { ...address, sources: uniqueSources([...linkedFeeds(page, links), ...address.sources]) };
 }
 
-function linkedFeeds(page, links) {
+function linkedFeeds(page: URL, links: PageLink[]): Source[] {
   return links
     .filter((l) => relTokens(l.rel).includes("alternate") && FEED_TYPES.has(mimeType(l.type)))
     .map((l) => webAddress(l.href, page))
-    .filter((url) => url && !url.pathname.includes("/feeds/video-comments"))
+    .filter((url): url is URL => url !== null && !url.pathname.includes("/feeds/video-comments"))
     .map(feedSource);
 }
 
-function feedSource(url) {
+function feedSource(url: URL): Source {
   const channelId = youtubeFeedChannel(url);
   return channelId
     ? { kind: "youtube", feedUrl: url.href, channelId }
     : { kind: "feed", feedUrl: url.href };
 }
 
-function youtubeFeedChannel(url) {
+function youtubeFeedChannel(url: URL): string | null {
   const id = url.searchParams.get("channel_id");
   const feed = YOUTUBE_HOSTS.has(url.hostname) && url.pathname === "/feeds/videos.xml";
-  return feed && CHANNEL_ID.test(id) ? id : null;
+  return feed && id !== null && CHANNEL_ID.test(id) ? id : null;
 }
 
 // The sources and the item a page's address alone reveals.
-function fromAddress(page) {
+function fromAddress(page: URL): Detected {
   const [first, second, third] = page.pathname.split("/").filter(Boolean);
   const youtube = YOUTUBE_HOSTS.has(page.hostname);
-  const found = (sources, item = null) => ({ sources, item });
+  const found = (sources: Source[], item: Item | null = null): Detected => ({ sources, item });
 
-  if (youtube && first === "channel" && CHANNEL_ID.test(second)) {
+  if (youtube && first === "channel" && second && CHANNEL_ID.test(second)) {
     const feedUrl = `https://www.youtube.com/feeds/videos.xml?channel_id=${second}`;
     return found([{ kind: "youtube", feedUrl, channelId: second }]);
   }
 
   const video =
     (youtube &&
-      ((first === "watch" && VIDEO_ID.test(page.searchParams.get("v"))) ||
-        (["shorts", "live"].includes(first) && VIDEO_ID.test(second)))) ||
-    (page.hostname === "youtu.be" && VIDEO_ID.test(first));
+      ((first === "watch" && VIDEO_ID.test(page.searchParams.get("v") ?? "")) ||
+        ((first === "shorts" || first === "live") && VIDEO_ID.test(second ?? "")))) ||
+    (page.hostname === "youtu.be" && VIDEO_ID.test(first ?? ""));
   if (video) return found([], { kind: "youtube", url: page.href });
 
   const peertube =
-    (first === "w" && PEERTUBE_ID.test(second)) ||
-    (first === "videos" && second === "watch" && PEERTUBE_ID.test(third));
+    (first === "w" && PEERTUBE_ID.test(second ?? "")) ||
+    (first === "videos" && second === "watch" && PEERTUBE_ID.test(third ?? ""));
   if (peertube) return found([], { kind: "peertube", url: page.href });
 
   // An Apple show link with `i` names one of its episodes.
@@ -79,10 +102,10 @@ function fromAddress(page) {
   return NOTHING;
 }
 
-function uniqueSources(sources) {
-  const seen = new Set();
+function uniqueSources(sources: Source[]): Source[] {
+  const seen = new Set<string>();
   return sources.filter((s) => {
-    const key = s.channelId ?? s.feedUrl ?? s.pageUrl;
+    const key = s.kind === "youtube" ? s.channelId : s.kind === "feed" ? s.feedUrl : s.pageUrl;
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
@@ -91,19 +114,19 @@ function uniqueSources(sources) {
 
 // Only http and https addresses count. `javascript:`, `file:` and extension pages do not.
 // An empty href would resolve to the base itself.
-function webAddress(href, base) {
+function webAddress(href: string | null | undefined, base?: URL): URL | null {
   const url = href ? URL.parse(href, base) : null;
   return url?.protocol === "http:" || url?.protocol === "https:" ? url : null;
 }
 
-function relTokens(value) {
+function relTokens(value: string | null): string[] {
   return lower(value).split(/\s+/);
 }
 
-function mimeType(value) {
-  return lower(value).split(";")[0].trim();
+function mimeType(value: string | null): string {
+  return (lower(value).split(";")[0] ?? "").trim();
 }
 
-function lower(value) {
+function lower(value: string | null): string {
   return (value ?? "").trim().toLowerCase();
 }

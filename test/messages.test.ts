@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import assert from "node:assert/strict";
-import { test } from "node:test";
-import { ApiError } from "../extension/api.mjs";
-import { ConnectError } from "../extension/connect.mjs";
-import { clientLabel, errorMessage } from "../extension/messages.mjs";
+import { test } from "vitest";
+import { ApiError } from "@/utils/api";
+import { ConnectError } from "@/utils/connect";
+import { clientLabel, errorMessage } from "@/utils/messages";
 
 test("the client label names the browser and the platform", () => {
   assert.equal(clientLabel({ name: "Firefox" }, { os: "mac" }), "Firefox on mac");
@@ -42,4 +42,13 @@ test("anything else has a general message", () => {
   const general = errorMessage(new Error("boom"));
   assert.equal(errorMessage(new ApiError(500, "server_error")), general);
   assert.equal(errorMessage(new ConnectError("invalid_response")), general);
+});
+
+// An error sent between extension contexts arrives as a plain object.
+test("an error without its class keeps its message", () => {
+  assert.equal(
+    errorMessage({ code: "invalid_token" }),
+    errorMessage(new ApiError(401, "invalid_token")),
+  );
+  assert.match(errorMessage({ code: "rate_limited", retryAfter: 30 }), /30 seconds/);
 });

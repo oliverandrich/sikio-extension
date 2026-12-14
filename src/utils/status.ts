@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { detect } from "./detect.mjs";
+import type { Lookup, Match } from "./api";
+import { type Detected, detect, type PageLink, type Source } from "./detect";
+import type { Playable } from "./feeds";
+
+export type PageStatus = "none" | "available" | "subscribed" | "in_library";
 
 // Sikio's match takes at most this many values per list.
 const MATCH_LIMIT = 50;
@@ -12,7 +16,19 @@ const MATCH_LIMIT = 50;
  * drops feeds without anything to play. Only the remaining sources go to `match`, Sikio's
  * `POST /api/v1/subscriptions/match`. A failed lookup or match leaves the page available.
  */
-export async function pageStatus({ url, links, lookup, playable, match }) {
+export async function pageStatus({
+  url,
+  links,
+  lookup,
+  playable,
+  match,
+}: {
+  url: string;
+  links: PageLink[];
+  lookup?: Lookup;
+  playable?: Playable;
+  match?: Match;
+}): Promise<PageStatus> {
   const detected = detect(url, links);
 
   if (detected.item && lookup) {
@@ -29,9 +45,14 @@ export async function pageStatus({ url, links, lookup, playable, match }) {
   return (await subscribed(sources, match)) ? "subscribed" : "available";
 }
 
-async function subscribed(sources, match) {
-  const feedUrls = sources.map((s) => s.feedUrl).filter(Boolean).slice(0, MATCH_LIMIT);
-  const channelIds = sources.map((s) => s.channelId).filter(Boolean).slice(0, MATCH_LIMIT);
+async function subscribed(
+  sources: Source[],
+  match: Match | undefined,
+): Promise<boolean> {
+  const feedUrls = sources.flatMap((s) => ("feedUrl" in s ? [s.feedUrl] : [])).slice(0, MATCH_LIMIT);
+  const channelIds = sources
+    .flatMap((s) => (s.kind === "youtube" ? [s.channelId] : []))
+    .slice(0, MATCH_LIMIT);
   if (!match || feedUrls.length + channelIds.length === 0) return false;
 
   try {
@@ -43,7 +64,11 @@ async function subscribed(sources, match) {
 }
 
 /** Returns `detected` without the feed sources whose feed `playable` rejects for `pageUrl`. */
-export async function keepPlayable(detected, pageUrl, playable) {
+export async function keepPlayable(
+  detected: Detected,
+  pageUrl: string,
+  playable: Playable,
+): Promise<Detected> {
   const keeps = await Promise.all(
     detected.sources.map((s) => s.kind !== "feed" || playable(s.feedUrl, pageUrl)),
   );
