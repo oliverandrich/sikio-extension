@@ -6,17 +6,18 @@
 import type { PageStatus } from "./status";
 import type { StorageArea } from "./storage-area";
 
-// The logo is in colour only where there is something to add.
+// Grey where there is nothing to add; a check where Sikio already holds the page's content.
 const ON = "sikio";
 const OFF = "sikio-off";
+const IN = "sikio-in";
 /** The sizes of the PNG toolbar icons that scripts/icons.mjs renders. */
 export const TOOLBAR_SIZES = [16, 32, 48, 128];
 
 const TOOLBAR: Record<PageStatus, { title: string; icon: string }> = {
   none: { title: "Nothing to add to Sikio here", icon: OFF },
   available: { title: "Add to Sikio", icon: ON },
-  subscribed: { title: "You subscribe to this in Sikio", icon: OFF },
-  in_library: { title: "This is in your Sikio library", icon: OFF },
+  subscribed: { title: "You subscribe to this in Sikio", icon: IN },
+  in_library: { title: "This is in your Sikio library", icon: IN },
 };
 
 /**

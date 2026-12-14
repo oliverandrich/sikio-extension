@@ -13,8 +13,9 @@ All notable changes to this project are documented here. The format follows
   extension has its token. This needs a Sikio that accepts `/extension/connected` as redirect
   URI.
 - The toolbar button shows its logo in colour where a page offers a podcast, channel, episode
-  or video to add. It is greyed out where a page offers nothing new. Each page load sends the
-  page's feed URLs to Sikio's match endpoint, so a subscription changed in Sikio shows at once.
+  or video to add. A check marks what you subscribe to or have in your library. It is greyed
+  out where a page offers nothing. Each page load sends the page's feed URLs to Sikio's match
+  endpoint, so a subscription changed in Sikio shows at once.
 - In Chrome the toolbar icon follows the browser's light or dark appearance, as it does in
   Firefox.
 - Its popup subscribes to the page's sources and adds its episode or video to the inbox or the

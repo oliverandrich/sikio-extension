@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync } from "node:fs";
 import { TOOLBAR_SIZES } from "../src/utils/toolbar.ts";
 
-const NAMES = ["sikio", "sikio-off"];
+const NAMES = ["sikio", "sikio-off", "sikio-in"];
 const MEDIA = /^\s*@media \(prefers-color-scheme: dark\) \{ (.*) \}\n/m;
 
 /** Returns `svg` with the colours of `scheme`, `light` or `dark`, and no media query. */

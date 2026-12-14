@@ -8,12 +8,12 @@ import { dropStatus, keepStatus, redraw, toolbarState } from "@/utils/toolbar";
 import { fakeStorage, iconPaths } from "./fakes";
 
 describe("toolbarState", () => {
-  // The logo is in colour only where there is something to add. No badge marks the rest.
-  test("only available shows the logo in colour", () => {
+  // Grey means nothing here; a check marks what Sikio already holds.
+  test("a page shows the grey logo, the logo, or the logo with a check", () => {
+    assert.equal(toolbarState("none").icon, "icons/sikio-off.svg");
     assert.equal(toolbarState("available").icon, "icons/sikio.svg");
-    for (const status of ["none", "subscribed", "in_library"] as const) {
-      assert.equal(toolbarState(status).icon, "icons/sikio-off.svg", status);
-    }
+    assert.equal(toolbarState("subscribed").icon, "icons/sikio-in.svg");
+    assert.equal(toolbarState("in_library").icon, "icons/sikio-in.svg");
   });
 
   // Chrome and Safari show only PNG, which cannot follow the colour scheme.
@@ -33,7 +33,7 @@ describe("toolbarState", () => {
   });
 
   test("every icon exists", () => {
-    for (const status of ["none", "available"] as const) {
+    for (const status of ["none", "available", "subscribed"] as const) {
       for (const options of [{}, { png: true }, { png: true, dark: true }]) {
         const { icon } = toolbarState(status, options);
         for (const file of iconPaths(icon)) {
