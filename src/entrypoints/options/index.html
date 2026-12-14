@@ -9,59 +9,97 @@
     <script type="module" src="./main.ts"></script>
   </head>
   <body class="min-h-screen bg-ground text-ink antialiased">
-    <main class="mx-auto max-w-lg px-4 py-8">
-      <!-- Sikio's wordmark: the name with the signal's dot. -->
-      <h1 class="text-[30px] leading-none font-bold tracking-tight">
-        sikio<span aria-hidden="true"
-          class="ml-[0.12em] inline-block size-[0.28em] rounded-full bg-signal align-baseline ring-[0.1em] ring-signal/25"></span>
-      </h1>
+    <main class="mx-auto max-w-2xl px-4 py-10">
+      <div class="flex items-baseline gap-3">
+        <!-- Sikio's wordmark: the name with the signal's dot. -->
+        <h1 class="text-[30px] leading-none font-bold tracking-tight">sikio<span aria-hidden="true"
+            class="ml-[0.12em] inline-block size-[0.28em] rounded-full bg-signal align-baseline ring-[0.1em] ring-signal/25"></span></h1>
+        <span class="text-label text-muted">for your browser</span>
+      </div>
+      <p class="mt-2 max-w-md text-muted">
+        Subscribe to a page's podcast or channel and add its episode or video to your library.
+      </p>
 
-      <form id="connect-form" class="mt-8">
-        <label for="instance" class="block text-label">Address of your Sikio</label>
-        <input id="instance" name="instance" type="url" placeholder="https://sikio.example.org"
-          autocomplete="url" required
-          class="mt-1 w-full rounded-control border border-edge bg-surface px-3 py-2" />
-        <button id="connect" type="submit"
-          class="mt-4 rounded-control bg-accent px-4 py-2 font-medium text-on-accent disabled:opacity-60">
-          Connect
-        </button>
-      </form>
+      <div class="mt-8 flex flex-col gap-5">
+        <section class="rounded-lg border border-line bg-surface">
+          <h2 class="border-b border-line px-5 py-3 text-label font-semibold">Connection</h2>
+          <div class="flex flex-col gap-4 px-5 py-4">
+            <div id="connected" class="flex flex-wrap items-center gap-3" hidden>
+              <span id="connected-icon"
+                class="flex size-9 shrink-0 items-center justify-center rounded-full bg-selection"></span>
+              <div class="min-w-0 flex-1">
+                <div id="connected-instance" class="truncate font-semibold"></div>
+                <div id="connected-client" class="text-meta text-muted empty:hidden"></div>
+              </div>
+              <a id="open-instance" target="_blank" rel="noopener"
+                class="inline-flex items-center gap-1 text-label font-semibold hover:underline">Open</a>
+              <button id="disconnect" type="button"
+                class="rounded-control border border-edge bg-surface px-4 py-2 text-label font-semibold hover:bg-ground">
+                Disconnect
+              </button>
+              <p class="basis-full text-meta text-muted">
+                Disconnecting forgets the token in this browser. Sikio lists the connection under
+                Settings → Browser extensions until you remove it there.
+                <button id="change" type="button" class="font-semibold text-ink hover:underline">
+                  Connect another Sikio
+                </button>
+              </p>
+            </div>
 
-      <section id="connected" class="mt-8 border-t border-line pt-6" hidden>
-        <p>Connected to <strong id="connected-instance" class="font-semibold"></strong>.</p>
-        <button id="disconnect" type="button"
-          class="mt-3 rounded-control border border-edge bg-surface px-4 py-2 font-medium hover:bg-ground">
-          Disconnect
-        </button>
-        <p class="mt-2 text-label text-muted">
-          Disconnecting forgets the token in this browser. Sikio lists the connection under
-          Settings → Browser extensions until you remove it there.
-        </p>
-        <label class="mt-6 flex items-center gap-2">
-          <input id="prefetch" type="checkbox" class="size-4 accent-accent" />
-          Look up pages in the background
-        </label>
-        <p class="mt-1 text-label text-muted">
-          The popup then opens with its content at once. Sikio reads every page with a podcast,
-          channel, episode or video that you open, not only the ones you click.
-        </p>
-      </section>
+            <form id="connect-form">
+              <label for="instance" class="block text-label">Address of your Sikio</label>
+              <div class="mt-1 flex gap-2">
+                <input id="instance" name="instance" type="url" placeholder="https://sikio.example.org"
+                  autocomplete="url" required
+                  class="min-w-0 flex-1 rounded-control border border-edge bg-surface px-3 py-2" />
+                <button id="connect" type="submit"
+                  class="rounded-control bg-accent px-4 py-2 font-medium text-on-accent disabled:opacity-60">
+                  Connect
+                </button>
+              </div>
+              <p class="mt-2 text-meta text-muted">
+                Sikio opens in a new tab, where you sign in and confirm.
+              </p>
+            </form>
+          </div>
+        </section>
 
-      <section id="pages" class="mt-8 border-t border-line pt-6" hidden>
-        <p class="text-label text-muted">
-          To show what a page offers, the extension reads the feed links of every page you open
-          and fetches a linked feed without cookies to tell a podcast from a news feed. Sikio
-          learns the feed addresses of a page with a podcast or channel, to show whether you
-          subscribe. It learns a page itself only when you open a video or episode, or add and
-          subscribe, unless you turn on the lookup in the background.
-        </p>
-        <button id="allow-pages" type="button"
-          class="mt-3 rounded-control bg-accent px-4 py-2 font-medium text-on-accent">
-          Allow on all websites
-        </button>
-      </section>
+        <section class="rounded-lg border border-line bg-surface">
+          <h2 class="border-b border-line px-5 py-3 text-label font-semibold">Lookup</h2>
+          <label class="flex cursor-pointer items-start gap-4 px-5 py-4">
+            <span class="flex-1">
+              <span class="block font-medium">Look up pages in the background</span>
+              <span class="mt-0.5 block text-label text-muted">
+                The popup then opens with its content at once. Sikio reads every page with a
+                podcast, channel, episode or video that you open, not only the ones you click.
+              </span>
+            </span>
+            <!-- A switch: the checkbox stays in the page for keyboards and screen readers. -->
+            <input id="prefetch" type="checkbox" role="switch" class="peer sr-only" />
+            <span aria-hidden="true"
+              class="relative mt-0.5 h-5 w-9 shrink-0 rounded-full bg-track transition-colors peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-surface after:shadow-sm after:transition-transform peer-checked:after:translate-x-4"></span>
+          </label>
+        </section>
 
-      <p id="status" role="status" aria-live="polite" class="mt-6 text-label text-ink"></p>
+        <section id="pages" class="rounded-lg border border-line bg-surface" hidden>
+          <h2 class="border-b border-line px-5 py-3 text-label font-semibold">Website access</h2>
+          <div class="px-5 py-4">
+            <p class="text-label text-muted">
+              To show what a page offers, the extension reads the feed links of every page you open
+              and fetches a linked feed without cookies to tell a podcast from a news feed. Sikio
+              learns the feed addresses of a page with a podcast or channel, to show whether you
+              subscribe. It learns a page itself only when you open a video or episode, or add and
+              subscribe, unless you turn on the lookup in the background.
+            </p>
+            <button id="allow-pages" type="button"
+              class="mt-3 rounded-control bg-accent px-4 py-2 font-medium text-on-accent">
+              Allow on all websites
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <p id="status" role="status" aria-live="polite" class="mt-5 text-label text-ink"></p>
     </main>
   </body>
 </html>

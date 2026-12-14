@@ -8,6 +8,8 @@ import { storage } from "#imports";
 export const instanceItem = storage.defineItem<string>("local:instance");
 /** The API token of the connected account. */
 export const tokenItem = storage.defineItem<string>("local:token");
+/** The name Sikio lists this browser under, such as "Firefox on mac". */
+export const clientItem = storage.defineItem<string>("local:client");
 /** Whether the background looks pages up for the popup. */
 export const prefetchItem = storage.defineItem<boolean>("local:prefetch", { fallback: false });
 /**
@@ -29,10 +31,11 @@ export async function readSettings() {
   };
 }
 
-/** Saves a new connection's instance and token in one storage call. */
-export async function saveConnection(instance: string, token: string) {
+/** Saves a new connection's instance, token and client name in one storage call. */
+export async function saveConnection(instance: string, token: string, client: string) {
   await storage.setItems([
     { item: instanceItem, value: instance },
     { item: tokenItem, value: token },
+    { item: clientItem, value: client },
   ]);
 }

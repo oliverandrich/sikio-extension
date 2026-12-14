@@ -20,5 +20,7 @@ All notable changes to this project are documented here. The format follows
 - Its popup subscribes to the page's sources and adds its episode or video to the inbox or the
   queue. It shows the episode or video as a card with its picture, date and runtime, and the
   sources with theirs. Pictures load through Sikio, so publishers never see the popup.
+- The options page shows the connected Sikio, the name it lists this browser under, and the
+  lookup in the background as a switch.
 - An option on the options page looks up pages in the background, so the popup opens with its
   content. It is off by default, since Sikio then reads every page with a source or item.

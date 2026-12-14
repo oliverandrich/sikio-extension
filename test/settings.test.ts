@@ -16,12 +16,16 @@ afterEach(() => {
 // Separate calls let a reader pair the new instance with the old token, which would send that
 // token to the new host.
 describe("connection", () => {
-  test("saving writes the instance and the token in one call", async () => {
+  test("saving writes the instance, the token and the client's name in one call", async () => {
     const set = vi.spyOn(fakeBrowser.storage.local, "set");
-    await saveConnection("https://b.example.org/", "tb");
+    await saveConnection("https://b.example.org/", "tb", "Firefox on mac");
 
     assert.equal(set.mock.calls.length, 1);
-    assert.deepEqual(set.mock.calls[0]?.[0], { instance: "https://b.example.org/", token: "tb" });
+    assert.deepEqual(set.mock.calls[0]?.[0], {
+      instance: "https://b.example.org/",
+      token: "tb",
+      client: "Firefox on mac",
+    });
   });
 
   test("reading takes instance, token and prefetch from one call", async () => {
