@@ -18,6 +18,7 @@ All notable changes to this project are documented here. The format follows
 - In Chrome the toolbar icon follows the browser's light or dark appearance, as it does in
   Firefox.
 - Its popup subscribes to the page's sources and adds its episode or video to the inbox or the
-  queue.
+  queue. It shows the episode or video as a card with its picture, date and runtime, and the
+  sources with theirs. Pictures load through Sikio, so publishers never see the popup.
 - An option on the options page looks up pages in the background, so the popup opens with its
   content. It is off by default, since Sikio then reads every page with a source or item.

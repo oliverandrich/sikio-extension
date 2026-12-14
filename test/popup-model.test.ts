@@ -3,13 +3,14 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 import type { LookupSource } from "@/utils/api";
-import { popupModel } from "@/utils/popup-model";
+import { itemMeta, popupModel } from "@/utils/popup-model";
 
 const source = (more: Partial<LookupSource> = {}): LookupSource => ({
   feed_url: "https://e.org/feed",
   kind: "podcast",
   title: "Show",
   icon_url: "https://img.e.org/a.jpg",
+  picture_url: "/api/v1/pictures/a",
   subscribed: false,
   ...more,
 });
@@ -21,8 +22,20 @@ test("sources carry their feed, title, kind name and state", () => {
   const model = popupModel({ sources: [source(), source({ kind: "youtube", subscribed: true })] });
 
   assert.deepEqual(model.sources, [
-    { feedUrl: "https://e.org/feed", title: "Show", kind: "Podcast", subscribed: false },
-    { feedUrl: "https://e.org/feed", title: "Show", kind: "YouTube channel", subscribed: true },
+    {
+      feedUrl: "https://e.org/feed",
+      title: "Show",
+      kind: "Podcast",
+      picture: "/api/v1/pictures/a",
+      subscribed: false,
+    },
+    {
+      feedUrl: "https://e.org/feed",
+      title: "Show",
+      kind: "YouTube channel",
+      picture: "/api/v1/pictures/a",
+      subscribed: true,
+    },
   ]);
   assert.equal(model.item, null);
   assert.equal(model.empty, false);
@@ -37,6 +50,8 @@ test("an item names its place, or none while the library lacks it", () => {
   assert.deepEqual(shownItem(null), {
     title: "Ep",
     source: "Show",
+    picture: null,
+    meta: "",
     place: null,
     actions: ["inbox", "queue"],
   });
@@ -57,4 +72,36 @@ test("an item offers the inbox and the queue, the queue alone, or nothing once q
   assert.deepEqual(shownItem("heard").actions, ["queue"]);
   assert.deepEqual(shownItem("all").actions, ["queue"]);
   assert.deepEqual(shownItem("queue").actions, []);
+});
+
+const US = { locale: "en-US", timeZone: "UTC" };
+
+test("an item shows its picture and its date and runtime", () => {
+  const { item } = popupModel(
+    {
+      item: {
+        title: "Ep",
+        picture_url: "/api/v1/pictures/b",
+        published: "2026-09-18T09:00:00+00:00",
+        duration: 3723,
+        place: null,
+      },
+    },
+    US,
+  );
+  assert.equal(item?.picture, "/api/v1/pictures/b");
+  assert.equal(item?.meta, "Sep 18, 2026 · 1:02:03");
+});
+
+// As in Sikio's lists: m:ss, or h:mm:ss from one hour.
+test("the runtime is a clock", () => {
+  assert.equal(itemMeta(null, 59, US), "0:59");
+  assert.equal(itemMeta(null, 754, US), "12:34");
+  assert.equal(itemMeta(null, 3600, US), "1:00:00");
+});
+
+test("a missing or unreadable date or runtime is left out", () => {
+  assert.equal(itemMeta("2026-09-18T09:00:00+00:00", null, US), "Sep 18, 2026");
+  assert.equal(itemMeta("yesterday", 0, US), "");
+  assert.equal(itemMeta(undefined, undefined, US), "");
 });

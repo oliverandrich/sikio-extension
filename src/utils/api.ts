@@ -37,14 +37,23 @@ export interface LookupSource {
   feed_url: string;
   title?: string;
   kind: string;
+  /** The publisher's address of the source's picture. */
   icon_url?: string | null;
+  /** A path for `picture`. */
+  picture_url?: string | null;
   subscribed: boolean;
 }
 
-/** An item as `lookup` returns it. `place` is null for an item the library lacks. */
+/**
+ * An item as `lookup` returns it. `place` is null for an item the library lacks. `picture_url` is
+ * a path for `picture`, `published` an ISO 8601 time and `duration` a number of seconds.
+ */
 export interface LookupItem {
   title: string;
   source?: string;
+  picture_url?: string | null;
+  published?: string | null;
+  duration?: number | null;
   place: string | null;
 }
 
@@ -74,19 +83,15 @@ export function createClient(
 ) {
   const base = new URL("api/v1/", instanceBase(instance));
 
-  // The answer's shape is Sikio's contract and is not checked beyond being a JSON object.
-  async function request<T = Json>(
-    method: string,
-    path: string,
-    body?: unknown,
-  ): Promise<{ status: number; json: T }> {
-    const headers: Record<string, string> = { accept: "application/json" };
+  // Sends a request and throws an ApiError for a failed connection or an error answer.
+  async function send(method: string, url: URL, body?: unknown, accept = "application/json") {
+    const headers: Record<string, string> = { accept };
     if (token) headers.authorization = `Bearer ${token}`;
     if (body !== undefined) headers["content-type"] = "application/json";
 
     let response: Response;
     try {
-      response = await fetch(new URL(path, base), {
+      response = await fetch(url, {
         method,
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
@@ -99,16 +104,24 @@ export function createClient(
       throw new ApiError(0, timeout ? "timeout" : "unreachable", { cause });
     }
 
-    const json: unknown = await response.json().catch(() => null);
-
     if (!response.ok) {
+      const json: unknown = await response.json().catch(() => null);
       const error = isJson(json) ? json.error : undefined;
       const code = typeof error === "string" ? error : "server_error";
       throw new ApiError(response.status, code, { retryAfter: retryAfter(response) });
     }
+    return response;
+  }
 
+  // The answer's shape is Sikio's contract and is not checked beyond being a JSON object.
+  async function request<T = Json>(
+    method: string,
+    path: string,
+    body?: unknown,
+  ): Promise<{ status: number; json: T }> {
+    const response = await send(method, new URL(path, base), body);
+    const json: unknown = await response.json().catch(() => null);
     if (!isJson(json)) throw new ApiError(response.status, "invalid_response");
-
     return { status: response.status, json: json as T };
   }
 
@@ -140,6 +153,19 @@ export function createClient(
 
     async add(url: string, at: string): Promise<unknown> {
       return (await request("POST", "items", { url, at })).json.item;
+    },
+
+    /**
+     * Returns a picture by the path `lookup` names. The token goes only to this instance's
+     * picture endpoint, so any other path throws an `invalid_response` ApiError unsent.
+     */
+    async picture(path: string): Promise<Blob> {
+      const url = new URL(path, base);
+      const pictures = new URL("pictures/", base);
+      if (url.origin !== pictures.origin || !url.pathname.startsWith(pictures.pathname)) {
+        throw new ApiError(0, "invalid_response");
+      }
+      return (await send("GET", url, undefined, "image/*")).blob();
     },
   };
 }

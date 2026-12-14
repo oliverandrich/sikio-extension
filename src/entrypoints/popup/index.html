@@ -8,10 +8,20 @@
     <script type="module" src="./main.ts"></script>
   </head>
   <!-- Narrow beside the toolbar; Firefox for Android opens the popup full screen. -->
-  <body class="w-[22rem] bg-surface text-ink antialiased max-[30rem]:w-auto">
-    <main class="px-4 py-3">
+  <body class="w-[22rem] bg-ground text-ink antialiased max-[30rem]:w-auto">
+    <header class="flex items-center justify-between gap-3 px-4 py-3">
+      <!-- Sikio's wordmark: the name with the signal's dot. -->
+      <span class="text-[20px] leading-none font-bold tracking-tight">sikio<span aria-hidden="true"
+          class="ml-[0.12em] inline-block size-[0.28em] rounded-full bg-signal align-baseline ring-[0.1em] ring-signal/25"></span></span>
+      <div class="flex min-w-0 items-center gap-1">
+        <span id="host" class="truncate text-meta text-muted"></span>
+        <button id="options" type="button" title="Options" aria-label="Options"
+          class="flex size-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-selection hover:text-ink"></button>
+      </div>
+    </header>
+    <main class="px-3 pb-3">
       <div id="content" class="flex flex-col gap-4"></div>
-      <p id="status" role="status" aria-live="polite" class="text-label text-ink not-empty:mt-3"></p>
+      <p id="status" role="status" aria-live="polite" class="px-1 text-label text-ink not-empty:mt-3"></p>
     </main>
   </body>
 </html>

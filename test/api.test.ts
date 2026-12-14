@@ -99,6 +99,45 @@ describe("requests", () => {
   });
 });
 
+describe("picture", () => {
+  test("fetches a picture lookup names with the token and returns its bytes", async () => {
+    const fake = fakeFetch({ raw: "png", headers: { "content-type": "image/png" } });
+    const blob = await client(fake).picture("/api/v1/pictures/abc");
+    assert.equal(fake.sent(0).url, "https://sikio.example.org/api/v1/pictures/abc");
+    assert.equal(fake.sent(0).headers.authorization, "Bearer secret");
+    assert.equal(blob.type, "image/png");
+    assert.equal(await blob.text(), "png");
+  });
+
+  test("an instance under a path reads the path lookup names", async () => {
+    const fake = fakeFetch({ raw: "png" });
+    const api = createClient("https://e.org/sikio", { token: "t", fetch: fake.fetch });
+    await api.picture("/sikio/api/v1/pictures/abc");
+    assert.equal(fake.sent(0).url, "https://e.org/sikio/api/v1/pictures/abc");
+  });
+
+  // The token goes to the instance's picture endpoint only, whatever lookup returned.
+  test("a path elsewhere is refused before any request", async () => {
+    for (const path of ["//evil.example/api/v1/pictures/x", "https://evil.example/x", "/api/v1/lookup"]) {
+      const fake = fakeFetch();
+      await assert.rejects(
+        client(fake).picture(path),
+        (e) => e instanceof ApiError && e.code === "invalid_response",
+        path,
+      );
+      assert.equal(fake.requests.length, 0, path);
+    }
+  });
+
+  test("a missing picture is not_found", async () => {
+    const fake = fakeFetch({ status: 404, body: { error: "not_found" } });
+    await assert.rejects(
+      client(fake).picture("/api/v1/pictures/abc"),
+      (e) => e instanceof ApiError && e.code === "not_found",
+    );
+  });
+});
+
 describe("instance address", () => {
   // The token travels in every request header.
   test("is https, or http on the local machine for development", () => {

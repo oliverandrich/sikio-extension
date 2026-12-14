@@ -15,5 +15,8 @@
     "vitest": "5.1.2",
     "web-ext": "10.7.0",
     "wxt": "0.21.5"
+  },
+  "dependencies": {
+    "lucide": "1.91.0"
   }
 }
