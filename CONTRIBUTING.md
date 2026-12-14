@@ -21,7 +21,8 @@ every change under `extension/`. Tasks install the pinned `web-ext` when the loc
 - `browsers/`: a JSON merge patch per browser other than Firefox, applied to
   `extension/manifest.json`.
 - `scripts/`: `dist.mjs` writes `dist/chrome/` and `dist/safari/` from `extension/` and
-  `browsers/`. `mise run dist` runs it.
+  `browsers/`. `mise run dist` runs it. `icons.mjs` renders the PNG icons in
+  `extension/icons/light/` and `extension/icons/dark/` with resvg. `mise run icons` runs it.
 
 ## Checks
 

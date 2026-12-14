@@ -2,18 +2,8 @@
 
 import { detect } from "./detect.mjs";
 
-// The logo is in colour only where there is something to add.
-const ON = "icons/sikio.svg";
-const OFF = "icons/sikio-off.svg";
 // Sikio's match takes at most this many values per list.
 const MATCH_LIMIT = 50;
-
-const TOOLBAR = {
-  none: { title: "Nothing to add to Sikio here", icon: OFF },
-  available: { title: "Add to Sikio", icon: ON },
-  subscribed: { title: "You subscribe to this in Sikio", icon: OFF },
-  in_library: { title: "This is in your Sikio library", icon: OFF },
-};
 
 /**
  * Returns `none`, `available`, `subscribed` or `in_library` for a page. Only a detected item page
@@ -58,9 +48,4 @@ export async function keepPlayable(detected, pageUrl, playable) {
     detected.sources.map((s) => s.kind !== "feed" || playable(s.feedUrl, pageUrl)),
   );
   return { ...detected, sources: detected.sources.filter((_, i) => keeps[i]) };
-}
-
-/** Returns the toolbar button's icon and title for a page state. */
-export function toolbarState(status) {
-  return TOOLBAR[status] ?? TOOLBAR.none;
 }

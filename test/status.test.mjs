@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { ApiError } from "../extension/api.mjs";
-import { pageStatus, toolbarState } from "../extension/status.mjs";
+import { pageStatus } from "../extension/status.mjs";
 
 const rss = (href) => ({ rel: "alternate", type: "application/rss+xml", href });
 const VIDEO = "https://www.youtube.com/watch?v=abcdefghijk";
@@ -177,20 +177,5 @@ describe("pageStatus with a feed check", () => {
     const { playable, asked } = checker({});
     assert.equal(await pageStatus({ url: CHANNEL_PAGE, links: [], playable }), "available");
     assert.deepEqual(asked, []);
-  });
-});
-
-describe("toolbarState", () => {
-  // The logo is in colour only where there is something to add. No badge marks the rest.
-  test("only available shows the logo in colour", () => {
-    assert.equal(toolbarState("available").icon, "icons/sikio.svg");
-    for (const status of ["none", "subscribed", "in_library"]) {
-      assert.equal(toolbarState(status).icon, "icons/sikio-off.svg", status);
-    }
-  });
-
-  test("every state has its own title", () => {
-    const states = ["none", "available", "subscribed", "in_library"];
-    assert.equal(new Set(states.map((s) => toolbarState(s).title)).size, states.length);
   });
 });

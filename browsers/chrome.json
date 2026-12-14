@@ -3,5 +3,20 @@
     "scripts": null,
     "service_worker": "background.mjs"
   },
-  "browser_specific_settings": null
+  "browser_specific_settings": null,
+  "icons": {
+    "16": "icons/light/sikio-16.png",
+    "32": "icons/light/sikio-32.png",
+    "48": "icons/light/sikio-48.png",
+    "128": "icons/light/sikio-128.png",
+    "96": null
+  },
+  "action": {
+    "default_icon": {
+      "16": "icons/light/sikio-off-16.png",
+      "32": "icons/light/sikio-off-32.png",
+      "48": "icons/light/sikio-off-48.png",
+      "128": "icons/light/sikio-off-128.png"
+    }
+  }
 }

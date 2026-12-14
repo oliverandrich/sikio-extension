@@ -37,3 +37,6 @@ export function fakeStorage(values = {}) {
     remove: async (keys) => [].concat(keys).forEach((k) => delete values[k]),
   };
 }
+
+/** Returns the paths of a manifest icon, which is one path or a map from size to path. */
+export const iconPaths = (icon) => (typeof icon === "string" ? [icon] : Object.values(icon));

@@ -1,6 +1,7 @@
 [tools]
 node = "26"
 gitleaks = "8.30.1"
+"aqua:linebender/resvg" = "0.49.0"
 
 [env]
 _.path = ["node_modules/.bin"]
@@ -33,3 +34,7 @@ run = "node scripts/dist.mjs"
 description = "Pack the extension into web-ext-artifacts/"
 depends = ["setup"]
 run = "web-ext build --overwrite-dest"
+
+[tasks.icons]
+description = "Render the PNG toolbar icons for Chrome and Safari from the SVGs"
+run = "node scripts/icons.mjs"

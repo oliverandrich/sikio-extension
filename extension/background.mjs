@@ -5,13 +5,22 @@ import { dropRejectedToken } from "./connect.mjs";
 import { ext, pageLinks } from "./ext.mjs";
 import { feedChecker } from "./feeds.mjs";
 import { dropPreview, prepare } from "./previews.mjs";
-import { pageStatus, toolbarState } from "./status.mjs";
+import { pageStatus } from "./status.mjs";
+import { dropStatus, keepStatus, redraw, toolbarState } from "./toolbar.mjs";
 
 // The number of each tab's latest update. An update that another one overtook leaves the
 // toolbar button alone. The event page may unload, which only empties this map.
 const generations = new Map();
 // storage.session keeps feed answers while the event page unloads, until the browser closes.
 const playable = feedChecker({ storage: ext.storage.session });
+// Firefox's manifest names one SVG icon, which follows the colour scheme. Chrome's and Safari's
+// name PNG icons by size, whose set the reported scheme picks.
+const png = typeof ext.runtime.getManifest().action.default_icon !== "string";
+// storage.local keeps the scheme across browser starts, so the first icons after a start match
+// it before any page reports it.
+let dark = png ? ext.storage.local.get("dark").then((kept) => kept.dark === true) : false;
+// Every open tab reports a scheme change at once; the chain redraws only after the first.
+let schemes = Promise.resolve();
 
 // Connecting or disconnecting changes what every open page shows. Turning the prefetch option
 // on prepares the popups of open pages.
@@ -29,12 +38,33 @@ ext.tabs.onUpdated.addListener((_tabId, change, tab) => {
 ext.tabs.onRemoved.addListener((tabId) => {
   generations.delete(tabId);
   dropPreview(ext.storage.session, tabId).catch(() => {});
+  dropStatus(ext.storage.session, tabId).catch(() => {});
 });
 
-// The popup added or subscribed in a tab, so its state changed.
+// The popup added or subscribed in a tab, so its state changed. A content script reports the
+// colour scheme.
 ext.runtime.onMessage.addListener((message) => {
   if (message?.type === "changed") ext.tabs.get(message.tabId).then(update, () => {});
+  if (message?.type === "scheme" && png) {
+    schemes = schemes.then(() => setScheme(message.dark === true)).catch(() => {});
+  }
 });
+
+async function setScheme(next) {
+  if (next === (await dark)) return;
+  dark = next;
+  await ext.storage.local.set({ dark });
+  // An update that starts meanwhile draws its tab itself, with the new scheme.
+  const seen = new Map(generations);
+  await redraw({
+    storage: ext.storage.session,
+    tabs: await ext.tabs.query({}),
+    show: async (tabId, status) => {
+      if (generations.get(tabId) === seen.get(tabId)) await show(tabId, status);
+    },
+    refresh: update,
+  });
+}
 
 async function updateAll() {
   for (const tab of await ext.tabs.query({})) update(tab);
@@ -85,9 +115,10 @@ async function refresh(tab, current) {
 }
 
 async function show(tabId, status) {
-  const shown = toolbarState(status);
+  const shown = toolbarState(status, { png, dark: await dark });
   await Promise.all([
     ext.action.setIcon({ tabId, path: shown.icon }),
     ext.action.setTitle({ tabId, title: shown.title }),
+    png && keepStatus(ext.storage.session, tabId, status),
   ]);
 }

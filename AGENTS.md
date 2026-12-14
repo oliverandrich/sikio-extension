@@ -20,6 +20,9 @@ tests and docs.
 - Plain ES modules without a build step. Firefox loads `extension/` as it is.
 - `extension/manifest.json` is Firefox's manifest. `browsers/<browser>.json` is a JSON merge
   patch (RFC 7396) for Chrome and Safari. `mise run dist` writes `dist/<browser>/` from both.
+- Chrome and Safari show only PNG icons. `mise run icons` renders a light and a dark set from the
+  SVGs. Rerun it after changing an SVG and commit the PNGs. The content script reports the colour
+  scheme, and the background picks the set.
 - Logic lives in modules without browser APIs, so `node --test` covers it. Browser glue stays
   thin and passes `browser.*` or `fetch` in.
 - No runtime dependency. `web-ext` is the only package, for development.

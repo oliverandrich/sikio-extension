@@ -3,8 +3,10 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { describe, test } from "node:test";
+import { toolbarState } from "../extension/toolbar.mjs";
 import { browserManifest, mergePatch } from "../scripts/manifests.mjs";
 import manifest from "../extension/manifest.json" with { type: "json" };
+import { iconPaths } from "./fakes.mjs";
 
 // Firefox needs a fixed id for identity.launchWebAuthFlow. Sikio accepts only the redirect URI
 // derived from it.
@@ -30,7 +32,17 @@ describe("browserManifest", () => {
       const built = await browserManifest(browser);
       assert.deepEqual(built.background, { service_worker: "background.mjs", type: "module" });
       assert.equal(built.browser_specific_settings, undefined);
-      assert.deepEqual(built.action, manifest.action);
+    });
+
+    // Both show only PNG icons. The toolbar button starts as the background shows it on a light
+    // toolbar without a page.
+    test(`${browser} names the light PNG icons`, async () => {
+      const built = await browserManifest(browser);
+      assert.deepEqual(built.icons, toolbarState("available", { png: true }).icon);
+      assert.deepEqual(built.action, {
+        ...manifest.action,
+        default_icon: toolbarState("none", { png: true }).icon,
+      });
     });
   }
 
@@ -42,8 +54,8 @@ describe("browserManifest", () => {
     for (const browser of ["firefox", "chrome", "safari"]) {
       const built = await browserManifest(browser);
       const files = [
-        ...Object.values(built.icons),
-        built.action.default_icon,
+        ...iconPaths(built.icons),
+        ...iconPaths(built.action.default_icon),
         built.action.default_popup,
         built.options_ui.page,
         ...(built.background.scripts ?? [built.background.service_worker]),

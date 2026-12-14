@@ -17,3 +17,20 @@
     sendResponse(links);
   },
 );
+
+// Chrome and Safari show PNG toolbar icons, which cannot follow the colour scheme. The page's
+// scheme follows the browser's appearance setting, as the toolbar does. Firefox's SVG icon
+// follows it itself.
+const runtime = (globalThis.browser ?? globalThis.chrome).runtime;
+if (typeof runtime.getManifest().action.default_icon !== "string") {
+  const darkScheme = matchMedia("(prefers-color-scheme: dark)");
+  const reportScheme = () => {
+    try {
+      runtime.sendMessage({ type: "scheme", dark: darkScheme.matches }).catch(() => {});
+    } catch {
+      // A content script left over from an updated extension has no background to report to.
+    }
+  };
+  reportScheme();
+  darkScheme.addEventListener("change", reportScheme);
+}
