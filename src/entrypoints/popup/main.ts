@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import "@/assets/ui.css";
+import "@/assets/app.css";
 import { type Browser, browser } from "#imports";
 import { type Client, createClient, type LookupResult } from "@/utils/api";
 import { dropRejectedToken } from "@/utils/connect";
@@ -22,6 +22,13 @@ type Model = ReturnType<typeof popupModel>;
 const content = document.getElementById("content") as HTMLElement;
 const NOTHING = "Nothing to add on this page.";
 const ACTION_LABELS: Record<Action, string> = { inbox: "Inbox", queue: "Queue" };
+const BUTTON = "rounded-control px-3 py-1.5 text-label font-semibold disabled:opacity-60";
+const PRIMARY = `${BUTTON} bg-accent text-on-accent`;
+const SECONDARY = `${BUTTON} border border-edge bg-surface text-ink hover:bg-ground`;
+const META = "text-meta text-muted";
+const TITLE = "[overflow-wrap:anywhere]";
+// Rows of a section, divided by a line as in Sikio's lists.
+const ROW = "flex items-center gap-3 border-line py-2 not-first-of-type:border-t";
 // Read once, so a 401 drops only the token this popup used.
 const stored = readSettings();
 
@@ -46,6 +53,7 @@ function element(
 function optionsButton() {
   return element("button", {
     text: "Open options",
+    className: PRIMARY,
     onClick: () => browser.runtime.openOptionsPage(),
   });
 }
@@ -67,7 +75,7 @@ function failed(error: unknown) {
 }
 
 // Runs `action` with every button disabled. A failure shows below the rows, which stay usable.
-function actionButton(text: string, action: () => Promise<void>, className?: string) {
+function actionButton(text: string, action: () => Promise<void>, className = PRIMARY) {
   const onClick = async () => {
     const buttons = [...content.querySelectorAll("button")];
     for (const button of buttons) button.disabled = true;
@@ -86,30 +94,30 @@ function actionButton(text: string, action: () => Promise<void>, className?: str
 function textBlock(...lines: [string, string][]) {
   return element(
     "div",
-    { className: "text" },
+    { className: "min-w-0 flex-1" },
     lines.map(([text, className]) => element("div", { text, className })),
   );
 }
 
 function sourceRow(api: Client, tab: Tab, source: Model["sources"][number]) {
-  const done = element("span", { text: "Subscribed", className: "meta" });
+  const done = element("span", { text: "Subscribed", className: META });
   const subscribe = actionButton("Subscribe", async () => {
     await api.subscribe(source.feedUrl);
     subscribe.replaceWith(done);
     changed(tab);
   });
 
-  return element("div", { className: "row" }, [
-    textBlock([source.title, "title"], [source.kind, "meta"]),
+  return element("div", { className: ROW }, [
+    textBlock([source.title, TITLE], [source.kind, META]),
     source.subscribed ? done : subscribe,
   ]);
 }
 
 function itemRow(api: Client, tab: Tab, item: NonNullable<Model["item"]>) {
-  const text = textBlock([item.title, "title"], [item.source ?? "", "meta"]);
-  const place = element("div", { text: item.place ?? "", className: "meta" });
+  const text = textBlock([item.title, TITLE], [item.source ?? "", META]);
+  const place = element("div", { text: item.place ?? "", className: META });
   text.append(place);
-  const actions = element("div", { className: "actions" });
+  const actions = element("div", { className: "flex gap-1.5" });
 
   // After adding, the item's new place decides which actions remain.
   const offer = (list: Action[]): void =>
@@ -124,17 +132,18 @@ function itemRow(api: Client, tab: Tab, item: NonNullable<Model["item"]>) {
             offer(next.actions);
             changed(tab);
           },
-          at === "queue" ? undefined : "secondary",
+          at === "queue" ? PRIMARY : SECONDARY,
         ),
       ),
     );
   offer(item.actions);
 
-  return element("div", { className: "row" }, [text, actions]);
+  return element("div", { className: ROW }, [text, actions]);
 }
 
 function section(title: string, rows: Node[]) {
-  return element("section", {}, [element("h2", { text: title }), ...rows]);
+  const heading = "mb-1 text-meta font-semibold tracking-wide text-muted uppercase";
+  return element("section", {}, [element("h2", { text: title, className: heading }), ...rows]);
 }
 
 // With the prefetch option, the background has looked the page up already or is doing so.

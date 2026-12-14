@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
+import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "wxt";
 import { manifest } from "./src/manifest";
 
@@ -10,6 +11,7 @@ export default defineConfig({
   // WXT builds MV2 for Firefox by default. The extension uses MV3 everywhere.
   manifestVersion: 3,
   manifest: ({ browser }) => manifest(browser),
+  vite: () => ({ plugins: [tailwindcss()] }),
   zip: {
     // The sources archive goes to Firefox's review. WXT skips dotfiles but reads no .gitignore,
     // so local files that git ignores stay out by name.

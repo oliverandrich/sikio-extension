@@ -5,5 +5,6 @@ export function report(text: string, isError = false) {
   const status = document.getElementById("status");
   if (!status) return;
   status.textContent = text;
-  status.classList.toggle("error", isError);
+  status.classList.toggle("text-danger", isError);
+  status.classList.toggle("text-ink", !isError);
 }

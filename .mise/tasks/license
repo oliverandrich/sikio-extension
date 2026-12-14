@@ -5,6 +5,7 @@
 # A marker states a single file's license after it is copied out of the repository.
 # Every file under these paths is checked. A missing path fails, so the check never covers less.
 # JSON has no comments and PNG no text, so those files carry their license through LICENSE only.
+# Fonts carry the SIL Open Font License in the OFL.txt beside them.
 set -euo pipefail
 
 paths=(src public test scripts .mise/tasks wxt.config.ts vitest.config.ts)
@@ -27,7 +28,8 @@ while IFS= read -r -d '' file; do
     missing=$((missing + 1))
     ;;
   esac
-done < <(find "${paths[@]}" -type f -not -name '*.json' -not -name '*.png' -print0)
+done < <(find "${paths[@]}" -type f -not -name '*.json' -not -name '*.png' \
+  -not -name '*.woff2' -not -name 'OFL.txt' -print0)
 
 if [ "$missing" -gt 0 ]; then
   echo ""

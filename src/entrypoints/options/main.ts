@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import "@/assets/ui.css";
+import "@/assets/app.css";
 import { browser } from "#imports";
 import { hostPattern, instanceBase } from "@/utils/api";
 import { connect } from "@/utils/connect";

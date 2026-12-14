@@ -1,0 +1,104 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+
+/* Sikio's look for the popup and the options page. Font faces and tokens are copied from
+   Sikio's sikio/styles/app.css; keep them in step with it. */
+@import "tailwindcss";
+
+/* IBM Plex Sans, bundled under the SIL Open Font License in fonts/ibm-plex-sans/OFL.txt.
+   One variable font file per subset. */
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 700;
+  src: url(./fonts/ibm-plex-sans/ibm-plex-sans-latin-ext-wght-normal.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 700;
+  src: url(./fonts/ibm-plex-sans/ibm-plex-sans-latin-wght-normal.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Palette: Tailwind's neutral greys, ink for actions, amber for the signal. Colour tokens are
+   named by role, so markup never picks a shade. Dark mode redefines the same tokens below. */
+@theme {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+
+  --color-ground: var(--color-neutral-50);
+  --color-surface: var(--color-white);
+  --color-ink: var(--color-neutral-950);
+  /* neutral-500 is below 4.5:1 contrast for small text on the selection colour. */
+  --color-muted: var(--color-neutral-600);
+  --color-line: var(--color-neutral-200);
+  /* The unplayed part of a seek bar. */
+  --color-track: var(--color-neutral-300);
+  /* Chapter marks on the played and unplayed parts of the seek bar, each at least 3:1 contrast. */
+  --color-mark-played: var(--color-ink);
+  --color-mark: var(--color-ink);
+  /* Borders of inputs and secondary buttons, darker than row dividers. */
+  --color-edge: var(--color-neutral-300);
+  --color-control: var(--color-neutral-500);
+  --color-accent: var(--color-neutral-950);
+  --color-on-accent: var(--color-white);
+  --color-selection: var(--color-neutral-100);
+  --color-signal: var(--color-amber-500);
+  /* For text and track fills, where amber-500 has too little contrast on white. */
+  --color-signal-strong: var(--color-amber-700);
+  --color-danger: var(--color-red-700);
+  --color-danger-surface: var(--color-red-50);
+  --color-warning: var(--color-amber-800);
+  --color-warning-surface: var(--color-amber-50);
+
+  /* Small type scale for dense lists. */
+  --text-meta: 12px;
+  --text-meta--line-height: 1.4;
+  --text-label: 13px;
+  --text-label--line-height: 1.4;
+  --text-body: 15px;
+  --text-body--line-height: 1.45;
+  --text-title: 22px;
+  --text-title--line-height: 1.25;
+
+  --radius-control: 6px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-ground: var(--color-neutral-950);
+    --color-surface: var(--color-neutral-900);
+    --color-ink: var(--color-neutral-100);
+    --color-muted: var(--color-neutral-400);
+    --color-line: var(--color-neutral-800);
+    --color-track: var(--color-neutral-700);
+    --color-mark-played: var(--color-neutral-900);
+    --color-mark: var(--color-ink);
+    --color-edge: var(--color-neutral-700);
+    --color-control: var(--color-neutral-500);
+    --color-accent: var(--color-neutral-100);
+    --color-on-accent: var(--color-neutral-950);
+    --color-selection: var(--color-neutral-800);
+    --color-signal: var(--color-amber-400);
+    --color-signal-strong: var(--color-amber-400);
+    --color-danger: var(--color-red-300);
+    --color-danger-surface: var(--color-red-950);
+    --color-warning: var(--color-amber-300);
+    --color-warning-surface: var(--color-amber-950);
+  }
+}
+
+:root {
+  color-scheme: light dark;
+}
+
+/* Chrome gives extension pages an unlayered body font, system-ui at 75%, which beats every
+   Tailwind layer. This rule is unlayered too and comes later. */
+body {
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+}
