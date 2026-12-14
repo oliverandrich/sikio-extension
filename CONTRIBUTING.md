@@ -19,8 +19,8 @@ with pnpm when the lockfile changed.
 - `src/`: the WXT project in TypeScript. `wxt.config.ts` configures it.
 - `src/entrypoints/`: background, content script, popup and options page.
 - `src/utils/`: the modules the entrypoints use.
+- `src/assets/`: the stylesheet the popup and the options page import.
 - `public/`: files WXT copies as they are, such as the icons.
-- `extension/`: the popup and the options page until they move to `src/entrypoints/`.
 - `test/`: Vitest tests for `src/` and `scripts/`.
 - `scripts/`: `icons.ts` renders the PNG icons in `public/icons/light/` and
   `public/icons/dark/` with resvg. `mise run icons` runs it.

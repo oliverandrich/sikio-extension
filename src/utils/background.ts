@@ -6,7 +6,7 @@ import { dropRejectedToken } from "./connect";
 import { feedChecker } from "./feeds";
 import { dropPreview, prepare } from "./previews";
 import type { BackgroundMessage } from "./protocol";
-import { darkItem, instanceItem, prefetchItem, tokenItem } from "./settings";
+import { darkItem, prefetchItem, readSettings, tokenItem } from "./settings";
 import { type PageStatus, pageStatus } from "./status";
 import { pageLinks } from "./tabs";
 import { dropStatus, keepStatus, redraw, toolbarState } from "./toolbar";
@@ -89,11 +89,7 @@ export function startBackground() {
   }
 
   async function refresh(tabId: number, url: string | undefined, current: () => boolean) {
-    const [instance, token, prefetch] = await Promise.all([
-      instanceItem.getValue(),
-      tokenItem.getValue(),
-      prefetchItem.getValue(),
-    ]);
+    const { instance, token, prefetch } = await readSettings();
     // Without a connection there is nothing to add, so no page is read and no feed is fetched.
     if (!instance || !token || !url || !/^https?:/.test(url)) {
       if (current()) await show(tabId, "none");

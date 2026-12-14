@@ -1,23 +1,40 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import { createClient } from "./api.mjs";
-import { dropRejectedToken } from "./connect.mjs";
-import { detect } from "./detect.mjs";
-import { ext, pageLinks, report } from "./ext.mjs";
-import { feedChecker } from "./feeds.mjs";
-import { errorMessage } from "./messages.mjs";
-import { placeState, popupModel } from "./popup-model.mjs";
-import { preview } from "./previews.mjs";
-import { keepPlayable } from "./status.mjs";
+import "@/assets/ui.css";
+import { type Browser, browser } from "#imports";
+import { type Client, createClient, type LookupResult } from "@/utils/api";
+import { dropRejectedToken } from "@/utils/connect";
+import { detect } from "@/utils/detect";
+import { hasCode } from "@/utils/errors";
+import { feedChecker } from "@/utils/feeds";
+import { errorMessage } from "@/utils/messages";
+import { type Action, placeState, popupModel } from "@/utils/popup-model";
+import { preview } from "@/utils/previews";
+import type { BackgroundMessage } from "@/utils/protocol";
+import { report } from "@/utils/report";
+import { readSettings } from "@/utils/settings";
+import { keepPlayable } from "@/utils/status";
+import { pageLinks } from "@/utils/tabs";
 
-const content = document.getElementById("content");
+type Tab = Browser.tabs.Tab & { id: number; url: string };
+type Model = ReturnType<typeof popupModel>;
+
+const content = document.getElementById("content") as HTMLElement;
 const NOTHING = "Nothing to add on this page.";
-const ACTION_LABELS = { inbox: "Inbox", queue: "Queue" };
+const ACTION_LABELS: Record<Action, string> = { inbox: "Inbox", queue: "Queue" };
 // Read once, so a 401 drops only the token this popup used.
-const stored = ext.storage.local.get(["instance", "token", "prefetch"]);
+const stored = readSettings();
 
 // Titles come from third-party feeds, so every text goes in through textContent.
-function element(tag, { text, className, onClick } = {}, children = []) {
+function element(
+  tag: string,
+  {
+    text,
+    className,
+    onClick,
+  }: { text?: string; className?: string; onClick?: () => void } = {},
+  children: Node[] = [],
+) {
   const node = document.createElement(tag);
   if (text !== undefined) node.textContent = text;
   if (className) node.className = className;
@@ -27,22 +44,30 @@ function element(tag, { text, className, onClick } = {}, children = []) {
 }
 
 function optionsButton() {
-  return element("button", { text: "Open options", onClick: () => ext.runtime.openOptionsPage() });
+  return element("button", {
+    text: "Open options",
+    onClick: () => browser.runtime.openOptionsPage(),
+  });
 }
 
 // The background redraws the tab's icon.
-function changed(tab) {
-  ext.runtime.sendMessage({ type: "changed", tabId: tab.id }).catch(() => {});
+function changed(tab: Tab) {
+  const message: BackgroundMessage = { type: "changed", tabId: tab.id };
+  browser.runtime.sendMessage(message).catch(() => {});
 }
 
 // A 401 means the account disconnected the extension in Sikio.
-function failed(error) {
+function failed(error: unknown) {
   report(errorMessage(error), true);
-  stored.then(({ token }) => dropRejectedToken(ext.storage.local, token, error)).catch(() => {});
+  stored
+    .then(async ({ token }) => {
+      if (token) await dropRejectedToken(browser.storage.local, token, error);
+    })
+    .catch(() => {});
 }
 
 // Runs `action` with every button disabled. A failure shows below the rows, which stay usable.
-function actionButton(text, action, className) {
+function actionButton(text: string, action: () => Promise<void>, className?: string) {
   const onClick = async () => {
     const buttons = [...content.querySelectorAll("button")];
     for (const button of buttons) button.disabled = true;
@@ -58,7 +83,7 @@ function actionButton(text, action, className) {
   return element("button", { text, className, onClick });
 }
 
-function textBlock(...lines) {
+function textBlock(...lines: [string, string][]) {
   return element(
     "div",
     { className: "text" },
@@ -66,7 +91,7 @@ function textBlock(...lines) {
   );
 }
 
-function sourceRow(api, tab, source) {
+function sourceRow(api: Client, tab: Tab, source: Model["sources"][number]) {
   const done = element("span", { text: "Subscribed", className: "meta" });
   const subscribe = actionButton("Subscribe", async () => {
     await api.subscribe(source.feedUrl);
@@ -80,20 +105,20 @@ function sourceRow(api, tab, source) {
   ]);
 }
 
-function itemRow(api, tab, item) {
+function itemRow(api: Client, tab: Tab, item: NonNullable<Model["item"]>) {
   const text = textBlock([item.title, "title"], [item.source ?? "", "meta"]);
   const place = element("div", { text: item.place ?? "", className: "meta" });
   text.append(place);
   const actions = element("div", { className: "actions" });
 
   // After adding, the item's new place decides which actions remain.
-  const offer = (list) =>
+  const offer = (list: Action[]): void =>
     actions.replaceChildren(
       ...list.map((at) =>
         actionButton(
           ACTION_LABELS[at],
           async () => {
-            const added = await api.add(tab.url, at);
+            const added = (await api.add(tab.url, at)) as { place?: string } | undefined;
             const next = placeState(added?.place ?? at);
             place.textContent = next.place ?? "";
             offer(next.actions);
@@ -108,23 +133,23 @@ function itemRow(api, tab, item) {
   return element("div", { className: "row" }, [text, actions]);
 }
 
-function section(title, rows) {
+function section(title: string, rows: Node[]) {
   return element("section", {}, [element("h2", { text: title }), ...rows]);
 }
 
 // With the prefetch option, the background has looked the page up already or is doing so.
-async function prepared(tab) {
+async function prepared(tab: Tab) {
   report("Looking…");
-  const session = { storage: ext.storage.session, onChanged: ext.storage.onChanged };
+  const session = { storage: browser.storage.session, onChanged: browser.storage.onChanged };
   return preview({ ...session, tabId: tab.id, url: tab.url }).catch(() => null);
 }
 
 // Only a page the extension detected goes to Sikio, as the API asks. The feed check matches the
 // toolbar button and shares its answers in storage.session. Returns null for any other page.
-async function look(api, tab) {
-  const playable = feedChecker({ storage: ext.storage.session });
+async function look(api: Client, tab: Tab): Promise<LookupResult | null> {
+  const playable = feedChecker({ storage: browser.storage.session });
   const detected = await keepPlayable(detect(tab.url, await pageLinks(tab.id)), tab.url, playable);
-  if (popupModel(detected).empty) return null;
+  if (detected.sources.length === 0 && !detected.item) return null;
 
   report("Looking…");
   return api.lookup(tab.url);
@@ -132,19 +157,24 @@ async function look(api, tab) {
 
 async function main() {
   const { instance, token, prefetch } = await stored;
-  if (!token) {
+  if (!instance || !token) {
     report("Connect this browser to your Sikio first.");
     content.replaceChildren(optionsButton());
     return;
   }
 
-  const [tab] = await ext.tabs.query({ active: true, currentWindow: true });
+  const [active] = await browser.tabs.query({ active: true, currentWindow: true });
+  if (active?.id === undefined || !active.url) {
+    report(NOTHING);
+    return;
+  }
+  const tab: Tab = { ...active, id: active.id, url: active.url };
   const api = createClient(instance, { token });
   const kept = prefetch ? await prepared(tab) : null;
   const model = popupModel(kept ?? (await look(api, tab)) ?? {});
   report(model.empty ? NOTHING : "");
 
-  const sections = [];
+  const sections: Node[] = [];
   if (model.item) sections.push(section("This page", [itemRow(api, tab, model.item)]));
   if (model.sources.length > 0) {
     sections.push(section("Sources", model.sources.map((s) => sourceRow(api, tab, s))));
@@ -154,5 +184,5 @@ async function main() {
 
 main().catch((error) => {
   failed(error);
-  if (error?.code === "invalid_token") content.replaceChildren(optionsButton());
+  if (hasCode(error) && error.code === "invalid_token") content.replaceChildren(optionsButton());
 });

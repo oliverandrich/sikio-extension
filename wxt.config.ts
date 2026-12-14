@@ -10,4 +10,9 @@ export default defineConfig({
   // WXT builds MV2 for Firefox by default. The extension uses MV3 everywhere.
   manifestVersion: 3,
   manifest: ({ browser }) => manifest(browser),
+  zip: {
+    // The sources archive goes to Firefox's review. WXT skips dotfiles but reads no .gitignore,
+    // so local files that git ignores stay out by name.
+    excludeSources: ["mise.local.toml", "dist/**", "web-ext-artifacts/**"],
+  },
 });

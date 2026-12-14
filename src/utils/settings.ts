@@ -15,3 +15,24 @@ export const prefetchItem = storage.defineItem<boolean>("local:prefetch", { fall
  * storage.local keeps it across browser starts, so the first icons after a start match it.
  */
 export const darkItem = storage.defineItem<boolean>("local:dark", { fallback: false });
+
+/**
+ * Returns instance, token and prefetch from one storage call. A reconnect writes instance and
+ * token together, so a reader never pairs one instance with another's token.
+ */
+export async function readSettings() {
+  const [instance, token, prefetch] = await storage.getItems([instanceItem, tokenItem, prefetchItem]);
+  return {
+    instance: instance?.value as string | null,
+    token: token?.value as string | null,
+    prefetch: prefetch?.value as boolean,
+  };
+}
+
+/** Saves a new connection's instance and token in one storage call. */
+export async function saveConnection(instance: string, token: string) {
+  await storage.setItems([
+    { item: instanceItem, value: instance },
+    { item: tokenItem, value: token },
+  ]);
+}

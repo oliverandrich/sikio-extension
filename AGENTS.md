@@ -19,8 +19,6 @@ tests and docs.
 
 - WXT builds the extension from `src/` for Firefox and Chrome, both as MV3. `src/entrypoints/`
   holds what the browser loads. `src/manifest.ts` adds the manifest keys WXT does not derive.
-- The popup and the options page still live in `extension/` until they move to
-  `src/entrypoints/`. They do not load until then.
 - Modules import what they use from `#imports`; auto-imports are off.
 - Code tells the browsers apart by `import.meta.env.BROWSER`. Vitest passes `FIREFOX` as a
   string, so `!import.meta.env.FIREFOX` is always false there.
