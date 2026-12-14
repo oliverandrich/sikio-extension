@@ -184,6 +184,11 @@ export function instanceBase(instance: string | undefined): URL {
   return new URL(url.pathname.replace(/\/?$/, "/"), url.origin);
 }
 
+/** Returns a stored instance's host and port, or an empty string for a missing or invalid one. */
+export function instanceHost(instance: string | null | undefined): string {
+  return URL.parse(instance ?? "")?.host ?? "";
+}
+
 /** Returns the host permission pattern for an instance base. A match pattern carries no port. */
 export function hostPattern(base: URL): string {
   return `${base.protocol}//${base.hostname}/*`;

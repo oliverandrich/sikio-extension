@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { ApiError, createClient, hostPattern, instanceBase } from "@/utils/api";
+import { ApiError, createClient, hostPattern, instanceBase, instanceHost } from "@/utils/api";
 import { type FakeFetch, type FakeResponse, fakeFetch } from "./fakes";
 
 // A null token sends no Authorization header.
@@ -155,6 +155,13 @@ describe("instance address", () => {
       );
     }
   });
+});
+
+// The popup and the options page name the instance by its host.
+test("instanceHost names a stored instance's host, or nothing", () => {
+  assert.equal(instanceHost("https://sikio.example.org:8443/sikio/"), "sikio.example.org:8443");
+  assert.equal(instanceHost("sikio.example.org"), "");
+  assert.equal(instanceHost(null), "");
 });
 
 describe("instanceBase", () => {

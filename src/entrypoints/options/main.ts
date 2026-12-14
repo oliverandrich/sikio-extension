@@ -2,13 +2,13 @@
 
 import "@/assets/app.css";
 import { browser } from "#imports";
-import { Check, createElement, ExternalLink } from "lucide";
-import { hostPattern, instanceBase } from "@/utils/api";
+import { Check, ExternalLink } from "lucide";
+import { hostPattern, instanceBase, instanceHost } from "@/utils/api";
 import { connect } from "@/utils/connect";
+import { icon } from "@/utils/icon";
 import { clientLabel, errorMessage } from "@/utils/messages";
 import { report } from "@/utils/report";
 import {
-  clientItem,
   instanceItem,
   prefetchItem,
   readSettings,
@@ -22,21 +22,25 @@ const input = byId<HTMLInputElement>("instance");
 const button = byId<HTMLButtonElement>("connect");
 const connected = byId<HTMLElement>("connected");
 
-const icon = (node: typeof Check, size: number) =>
-  createElement(node, { width: size, height: size, "aria-hidden": "true" });
-byId("connected-icon").append(icon(Check, 16));
+byId("connected-icon").append(icon(Check));
 byId("open-instance").append(icon(ExternalLink, 14));
 
 // A connected browser shows its Sikio; the form returns for another one or after disconnecting.
-function show({ instance, token }: { instance: string | null; token?: string | null }) {
+function show({
+  instance,
+  token = null,
+  client = null,
+}: {
+  instance: string | null;
+  token?: string | null;
+  client?: string | null;
+}) {
   input.value = instance ?? "";
   connected.hidden = !token;
   form.hidden = Boolean(token);
-  byId("connected-instance").textContent = URL.parse(instance ?? "")?.host ?? instance ?? "";
+  byId("connected-instance").textContent = instanceHost(instance);
   byId<HTMLAnchorElement>("open-instance").href = instance ?? "";
-  clientItem.getValue().then((client) => {
-    byId("connected-client").textContent = client ? `Connected as ${client}` : "";
-  });
+  byId("connected-client").textContent = client ? `Connected as ${client}` : "";
 }
 
 byId("change").addEventListener("click", () => {
@@ -74,7 +78,7 @@ form.addEventListener("submit", async (event) => {
 
     const previous = await instanceItem.getValue();
     await saveConnection(base.href, token, client);
-    show({ instance: base.href, token });
+    show({ instance: base.href, token, client });
 
     if (!previous || previous === base.href) {
       report("Connected.");
@@ -102,8 +106,7 @@ prefetch.addEventListener("change", () => prefetchItem.setValue(prefetch.checked
 
 byId("disconnect").addEventListener("click", async () => {
   await tokenItem.removeValue();
-  connected.hidden = true;
-  form.hidden = false;
+  show({ instance: input.value || null });
   report("Disconnected.");
 });
 

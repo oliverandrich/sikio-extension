@@ -28,13 +28,18 @@ describe("connection", () => {
     });
   });
 
-  test("reading takes instance, token and prefetch from one call", async () => {
-    await fakeBrowser.storage.local.set({ instance: "https://a.example.org/", token: "ta" });
+  test("reading takes instance, token, client name and prefetch from one call", async () => {
+    await fakeBrowser.storage.local.set({
+      instance: "https://a.example.org/",
+      token: "ta",
+      client: "Firefox on mac",
+    });
     const get = vi.spyOn(fakeBrowser.storage.local, "get");
 
     assert.deepEqual(await readSettings(), {
       instance: "https://a.example.org/",
       token: "ta",
+      client: "Firefox on mac",
       prefetch: false,
     });
     assert.equal(get.mock.calls.length, 1);

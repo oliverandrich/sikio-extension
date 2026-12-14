@@ -4,7 +4,6 @@ import "@/assets/app.css";
 import { type Browser, browser } from "#imports";
 import {
   Check,
-  createElement,
   type IconNode,
   Inbox,
   ListPlus,
@@ -13,10 +12,11 @@ import {
   SlidersHorizontal,
   Video,
 } from "lucide";
-import { type Client, createClient, type LookupResult } from "@/utils/api";
+import { type Client, createClient, instanceHost, type LookupResult } from "@/utils/api";
 import { dropRejectedToken } from "@/utils/connect";
 import { detect } from "@/utils/detect";
 import { hasCode } from "@/utils/errors";
+import { icon, labelled } from "@/utils/icon";
 import { feedChecker } from "@/utils/feeds";
 import { errorMessage } from "@/utils/messages";
 import { type Action, placeState, popupModel } from "@/utils/popup-model";
@@ -37,14 +37,9 @@ options.append(icon(SlidersHorizontal));
 options.addEventListener("click", () => browser.runtime.openOptionsPage());
 const NOTHING = "Nothing to add on this page.";
 const ACTION_LABELS: Record<Action, string> = { inbox: "Inbox", queue: "Queue" };
-const BUTTON = [
-  "inline-flex items-center justify-center gap-1.5 rounded-control px-3 py-2",
-  "text-label font-semibold disabled:opacity-60",
-].join(" ");
-const PRIMARY = `${BUTTON} bg-accent text-on-accent`;
-const SECONDARY = `${BUTTON} border border-edge bg-surface text-ink hover:bg-ground`;
 const META = "text-meta text-muted";
-const CARD = "overflow-hidden rounded-lg border border-line bg-surface";
+// An item and its source often share a picture; each path is requested once.
+const pictures = new Map<string, Promise<Blob>>();
 // Read once, so a 401 drops only the token this popup used.
 const stored = readSettings();
 
@@ -66,14 +61,10 @@ function element(
   return node;
 }
 
-function icon(node: IconNode, size = 16) {
-  return createElement(node, { width: size, height: size, "aria-hidden": "true" });
-}
-
 function optionsButton() {
   return element("button", {
     text: "Open options",
-    className: `${PRIMARY} self-start`,
+    className: "btn-primary self-start px-3 py-2",
     onClick: () => browser.runtime.openOptionsPage(),
   });
 }
@@ -129,19 +120,21 @@ function picture(api: Client, path: string | null, title: string, size: string) 
     [initial],
   );
   if (path) {
-    api
-      .picture(path)
-      .then(async (blob) => {
+    if (!pictures.has(path)) pictures.set(path, api.picture(path));
+    pictures
+      .get(path)
+      ?.then(async (blob) => {
         const img = document.createElement("img");
         img.alt = "";
         img.className = "size-full object-cover";
         img.src = URL.createObjectURL(blob);
-        // A body that is no image keeps the initial.
-        await img.decode().catch((error) => {
+        // A body that is no image keeps the initial. A decoded image needs its URL no longer.
+        try {
+          await img.decode();
+          initial.replaceWith(img);
+        } finally {
           URL.revokeObjectURL(img.src);
-          throw error;
-        });
-        initial.replaceWith(img);
+        }
       })
       .catch(() => {});
   }
@@ -152,23 +145,24 @@ const subscribed = () =>
   element(
     "span",
     { className: "inline-flex items-center gap-1 text-meta font-semibold text-signal-strong" },
-    [icon(Check, 14), document.createTextNode("Subscribed")],
+    labelled(Check, "Subscribed", 14),
   );
 
 function sourceRow(api: Client, tab: Tab, source: Model["sources"][number]) {
   const subscribe = actionButton(
-    [icon(Plus, 14), document.createTextNode("Subscribe")],
+    labelled(Plus, "Subscribe", 14),
     async () => {
       await api.subscribe(source.feedUrl);
       subscribe.replaceWith(subscribed());
       changed(tab);
     },
-    `${SECONDARY} py-1.5`,
+    "btn-secondary px-3 py-1.5",
   );
-  const kind = element("div", { className: `flex items-center gap-1 ${META}` }, [
-    icon(source.kind === "Podcast" ? Mic : Video, 12),
-    document.createTextNode(source.kind),
-  ]);
+  const kind = element(
+    "div",
+    { className: `flex items-center gap-1 ${META}` },
+    labelled(source.kind === "Podcast" ? Mic : Video, source.kind, 12),
+  );
 
   return element("div", { className: "flex items-center gap-3 px-3 py-2.5" }, [
     picture(api, source.picture, source.title, "size-10"),
@@ -194,7 +188,7 @@ function itemCard(api: Client, tab: Tab, item: NonNullable<Model["item"]>) {
     actions.replaceChildren(
       ...list.map((at) =>
         actionButton(
-          [icon(ACTION_ICONS[at]), document.createTextNode(ACTION_LABELS[at])],
+          labelled(ACTION_ICONS[at], ACTION_LABELS[at]),
           async () => {
             const added = (await api.add(tab.url, at)) as { place?: string } | undefined;
             const next = placeState(added?.place ?? at);
@@ -203,8 +197,7 @@ function itemCard(api: Client, tab: Tab, item: NonNullable<Model["item"]>) {
             changed(tab);
           },
           [
-            "flex flex-1 items-center justify-center gap-1.5 py-2.5 text-label font-semibold",
-            "not-first:border-l not-first:border-line disabled:opacity-60",
+            "btn flex-1 py-2.5 not-first:border-l not-first:border-line",
             at === "queue" ? "bg-accent text-on-accent" : "hover:bg-selection",
           ].join(" "),
         ),
@@ -221,7 +214,7 @@ function itemCard(api: Client, tab: Tab, item: NonNullable<Model["item"]>) {
     element("div", { text: item.meta, className: `mt-auto pt-1 ${META} empty:hidden` }),
     place,
   ]);
-  return element("section", { className: CARD }, [
+  return element("section", { className: "card overflow-hidden" }, [
     element("div", { className: "flex gap-3 p-3" }, [
       picture(api, item.picture, item.source ?? item.title, "size-24 shadow-sm"),
       text,
@@ -238,7 +231,7 @@ function sourcesBox(api: Client, tab: Tab, sources: Model["sources"]) {
     }),
     element(
       "div",
-      { className: `${CARD} divide-y divide-line` },
+      { className: "card divide-y divide-line overflow-hidden" },
       sources.map((s) => sourceRow(api, tab, s)),
     ),
   ]);
@@ -264,7 +257,7 @@ async function look(api: Client, tab: Tab): Promise<LookupResult | null> {
 
 async function main() {
   const { instance, token, prefetch } = await stored;
-  host.textContent = URL.parse(instance ?? "")?.host ?? "";
+  host.textContent = instanceHost(instance);
   if (!instance || !token) {
     report("Connect this browser to your Sikio first.");
     content.replaceChildren(optionsButton());

@@ -35,7 +35,7 @@ export function placeState(place: string | null | undefined): {
 }
 
 /** Where dates are written; the browser's language and zone unless a test names them. */
-export interface DateFormat {
+interface DateFormat {
   locale?: string;
   timeZone?: string;
 }
