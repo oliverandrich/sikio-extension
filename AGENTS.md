@@ -17,17 +17,21 @@ tests and docs.
 
 ## Architecture
 
-- The port to WXT is in progress. `src/` holds the WXT project in TypeScript, tested by Vitest.
-  The logic modules live in `src/utils/`. `extension/` keeps the entrypoints until they move to
-  `src/entrypoints/`, and does not load until then.
-- Plain ES modules without a build step. Firefox loads `extension/` as it is.
-- `extension/manifest.json` is Firefox's manifest. `browsers/<browser>.json` is a JSON merge
-  patch (RFC 7396) for Chrome and Safari. `mise run dist` writes `dist/<browser>/` from both.
-- Chrome and Safari show only PNG icons. `mise run icons` renders a light and a dark set from the
-  SVGs. Rerun it after changing an SVG and commit the PNGs. The content script reports the colour
-  scheme, and the background picks the set.
-- Logic lives in `src/utils/` without browser APIs, so Vitest covers it. Browser glue stays
-  thin and passes `browser.*` or `fetch` in.
+- WXT builds the extension from `src/` for Firefox and Chrome, both as MV3. `src/entrypoints/`
+  holds what the browser loads. `src/manifest.ts` adds the manifest keys WXT does not derive.
+- The popup and the options page still live in `extension/` until they move to
+  `src/entrypoints/`. They do not load until then.
+- Modules import what they use from `#imports`; auto-imports are off.
+- Code tells the browsers apart by `import.meta.env.BROWSER`. Vitest passes `FIREFOX` as a
+  string, so `!import.meta.env.FIREFOX` is always false there.
+- Firefox shows SVG icons, which follow the colour scheme. Chrome shows only PNG icons.
+  `mise run icons` renders a light and a dark set from the SVGs into `public/icons/`. Rerun it
+  after changing an SVG and commit the PNGs. The content script reports the colour scheme, and
+  the background picks the set.
+- `src/utils/settings.ts` defines the values in `storage.local` as WXT storage items.
+- Logic lives in `src/utils/`. Modules take `browser.*` areas or `fetch` as arguments where tests
+  pass fakes. `src/utils/background.ts` uses `browser` directly; its tests run on WXT's
+  `fakeBrowser`.
 - No runtime dependency. pnpm installs the development packages: `wxt`, `typescript`, `vitest`
   and `web-ext`.
 - Sikio's [API v1](https://github.com/oliverandrich/sikio/blob/main/docs/api.md) is the contract.

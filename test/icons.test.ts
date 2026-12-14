@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import assert from "node:assert/strict";
-import { test } from "node:test";
-import { schemeSvg } from "../scripts/icons.mjs";
+import { test } from "vitest";
+import { schemeSvg } from "../scripts/icons";
 
 const SVG = `<svg>
   <style>

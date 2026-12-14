@@ -11,21 +11,19 @@ mise run dev
 ```
 
 `mise run dev` starts a temporary Firefox profile with the extension loaded and reloads it on
-every change under `extension/`. Tasks install the locked packages with pnpm when the lockfile
-changed.
+every change. `mise run dev:chrome` does the same in Chrome. Tasks install the locked packages
+with pnpm when the lockfile changed.
 
 ## Layout
 
-- `extension/`: everything the browser loads, and nothing else. `webExt.sourceDir` in
-  `package.json` points `web-ext` at it, so tests and tooling stay out of the package.
 - `src/`: the WXT project in TypeScript. `wxt.config.ts` configures it.
-- `test/`: `*.test.ts` files test `src/` and run in Vitest. `*.test.mjs` files test
-  `extension/` and `scripts/` and run in node's own test runner.
-- `browsers/`: a JSON merge patch per browser other than Firefox, applied to
-  `extension/manifest.json`.
-- `scripts/`: `dist.mjs` writes `dist/chrome/` and `dist/safari/` from `extension/` and
-  `browsers/`. `mise run dist` runs it. `icons.mjs` renders the PNG icons in
-  `extension/icons/light/` and `extension/icons/dark/` with resvg. `mise run icons` runs it.
+- `src/entrypoints/`: background, content script, popup and options page.
+- `src/utils/`: the modules the entrypoints use.
+- `public/`: files WXT copies as they are, such as the icons.
+- `extension/`: the popup and the options page until they move to `src/entrypoints/`.
+- `test/`: Vitest tests for `src/` and `scripts/`.
+- `scripts/`: `icons.ts` renders the PNG icons in `public/icons/light/` and
+  `public/icons/dark/` with resvg. `mise run icons` runs it.
 
 ## Checks
 
@@ -33,10 +31,10 @@ changed.
 mise run check
 ```
 
-It runs gitleaks over the history, the license marker check, `tsc`, the tests and `web-ext lint`.
-`web-ext lint` checks Firefox's manifest; the tests check the Chrome and Safari manifests.
-`mise run test` runs the tests alone. `mise run build` packs the Firefox extension into
-`web-ext-artifacts/`.
+It runs gitleaks over the history, the license marker check, `tsc`, the tests and `web-ext lint`
+on Firefox's build. The tests check the manifests of both browsers. `mise run test` runs the
+tests alone. `mise run build` builds both browsers into `.output/`. `mise run zip` packs them
+for the stores, with a sources archive for Firefox's review.
 
 ## Commits
 

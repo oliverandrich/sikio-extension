@@ -7,6 +7,7 @@
   },
   "include": [
     "src",
+    "scripts",
     "test",
     "*.config.ts",
     ".wxt/wxt.d.ts"

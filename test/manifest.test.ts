@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
+import { describe, test } from "vitest";
+import { manifest } from "@/manifest";
+import { toolbarState } from "@/utils/toolbar";
+import { iconPaths } from "./fakes";
+
+describe("manifest", () => {
+  // identity.launchWebAuthFlow needs a fixed id. Sikio accepts only the redirect URI derived
+  // from it.
+  test("firefox has a fixed id and SVG icons, which follow the colour scheme", () => {
+    const firefox = manifest("firefox");
+    assert.equal(firefox.browser_specific_settings?.gecko?.id, "sikio-extension@andrich.me");
+    assert.equal(firefox.action?.default_icon, "icons/sikio-off.svg");
+  });
+
+  // The toolbar button starts as the background shows it on a light toolbar without a page.
+  test("chrome has no Firefox settings and names the light PNG icons", () => {
+    const chrome = manifest("chrome");
+    assert.equal(chrome.browser_specific_settings, undefined);
+    assert.deepEqual(chrome.icons, toolbarState("available", { png: true }).icon);
+    assert.deepEqual(chrome.action?.default_icon, toolbarState("none", { png: true }).icon);
+  });
+
+  test("every icon a manifest names exists", () => {
+    for (const browser of ["firefox", "chrome"]) {
+      const { icons = {}, action } = manifest(browser);
+      for (const file of [...iconPaths(icons), ...iconPaths(action?.default_icon ?? {})]) {
+        assert.ok(existsSync(new URL(`../public/${file}`, import.meta.url)), `${browser}: ${file}`);
+      }
+    }
+  });
+});

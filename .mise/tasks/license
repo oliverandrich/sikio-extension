@@ -7,7 +7,7 @@
 # JSON has no comments and PNG no text, so those files carry their license through LICENSE only.
 set -euo pipefail
 
-paths=(extension src test scripts .mise/tasks wxt.config.ts vitest.config.ts)
+paths=(extension src public test scripts .mise/tasks wxt.config.ts vitest.config.ts)
 
 for path in "${paths[@]}"; do
   if [ ! -e "$path" ]; then

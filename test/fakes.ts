@@ -72,5 +72,5 @@ export function fakeStorage(values: Record<string, unknown> = {}) {
 }
 
 /** Returns the paths of a manifest icon, which is one path or a map from size to path. */
-export const iconPaths = (icon: string | Record<string, string>): string[] =>
+export const iconPaths = (icon: string | { [size: number]: string }): string[] =>
   typeof icon === "string" ? [icon] : Object.values(icon);

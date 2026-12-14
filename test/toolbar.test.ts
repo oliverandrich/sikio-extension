@@ -37,7 +37,7 @@ describe("toolbarState", () => {
       for (const options of [{}, { png: true }, { png: true, dark: true }]) {
         const { icon } = toolbarState(status, options);
         for (const file of iconPaths(icon)) {
-          assert.ok(existsSync(new URL(`../extension/${file}`, import.meta.url)), file);
+          assert.ok(existsSync(new URL(`../public/${file}`, import.meta.url)), file);
         }
       }
     }
