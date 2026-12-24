@@ -114,9 +114,11 @@ export async function preview({
     const entry = (await storage.get(name))[name] as Kept | undefined;
     const result = settled(entry);
     if (result !== undefined || !entry) return result ?? null;
+    const left = entry.at + TIMEOUT_MS - now();
+    if (left <= 0) return null;
 
     const timeout = new Promise<null>((resolve) => {
-      timer = setTimeout(() => resolve(null), entry.at + TIMEOUT_MS - now());
+      timer = setTimeout(() => resolve(null), left);
     });
     return await Promise.race([changed, timeout]);
   } finally {

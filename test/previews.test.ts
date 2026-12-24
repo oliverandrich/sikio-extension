@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 import type { LookupResult } from "@/utils/api";
 import { dropPreview, prepare, preview, type StorageChanged } from "@/utils/previews";
 import type { StorageArea } from "@/utils/storage-area";
@@ -135,7 +135,14 @@ describe("previews", () => {
     await Promise.resolve();
 
     now = MINUTE_MS;
-    assert.equal(await preview({ ...session, tabId: 1, url: PAGE, now: () => now }), null);
+    const timer = vi.spyOn(globalThis, "setTimeout");
+    try {
+      assert.equal(await preview({ ...session, tabId: 1, url: PAGE, now: () => now }), null);
+      // A negative delay makes Node warn and wait one millisecond.
+      assert.equal(timer.mock.calls.length, 0);
+    } finally {
+      timer.mockRestore();
+    }
   });
 
   // The account may change its library in Sikio meanwhile.
