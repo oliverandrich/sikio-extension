@@ -20,12 +20,17 @@ const MESSAGES: Record<string, string> = {
 
 const GENERAL = "Something went wrong in Sikio. Try again later.";
 
-/** Returns the name Sikio lists for this browser, such as "Firefox on mac". */
+/**
+ * Returns the name Sikio lists for this browser, such as "Firefox on mac". Only Firefox
+ * reports its name; a Safari build is known by its `target`. Other Chromium browsers run Chrome's
+ * build, so it stays "Browser".
+ */
 export function clientLabel(
   browserInfo: { name?: string } | undefined,
   platformInfo: { os?: string } | undefined,
+  target?: string,
 ): string {
-  const browser = browserInfo?.name ?? "Browser";
+  const browser = browserInfo?.name ?? (target === "safari" ? "Safari" : "Browser");
   return platformInfo?.os ? `${browser} on ${platformInfo.os}` : browser;
 }
 

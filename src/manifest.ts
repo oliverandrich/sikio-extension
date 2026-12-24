@@ -5,8 +5,8 @@ import { toolbarState } from "./utils/toolbar";
 
 /**
  * Returns the manifest keys beyond what WXT derives from the entrypoints. Firefox shows SVG icons,
- * which follow the colour scheme. Chrome shows PNG icons, and its toolbar button starts as the
- * background shows it on a light toolbar without a page.
+ * which follow the colour scheme. Safari and Chrome show PNG icons, and their toolbar button starts
+ * as the background shows it on a light toolbar without a page.
  */
 export function manifest(browser: string): UserManifest {
   const firefox = browser === "firefox";
@@ -29,6 +29,10 @@ export function manifest(browser: string): UserManifest {
         },
         gecko_android: { strict_min_version: "142.0" },
       },
+    }),
+    ...(browser === "safari" && {
+      // Safari has URL.parse(), which reads every address, from 18.0.
+      browser_specific_settings: { safari: { strict_min_version: "18.0" } },
     }),
   } as UserManifest;
 }

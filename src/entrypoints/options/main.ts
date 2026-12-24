@@ -73,6 +73,7 @@ form.addEventListener("submit", async (event) => {
     };
     const client = clientLabel(
       ...(await Promise.all([runtime.getBrowserInfo?.(), runtime.getPlatformInfo()])),
+      import.meta.env.BROWSER,
     );
     const token = await connect({ instance: base.href, tabs: browser.tabs, fetch, client });
 

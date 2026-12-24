@@ -10,6 +10,9 @@ test("the client label names the browser and the platform", () => {
   assert.equal(clientLabel({ name: "Firefox" }, { os: "mac" }), "Firefox on mac");
   assert.equal(clientLabel(undefined, { os: "linux" }), "Browser on linux");
   assert.equal(clientLabel(undefined, undefined), "Browser");
+  assert.equal(clientLabel(undefined, { os: "mac" }, "safari"), "Safari on mac");
+  assert.equal(clientLabel(undefined, { os: "ios" }, "safari"), "Safari on ios");
+  assert.equal(clientLabel(undefined, { os: "mac" }, "chrome"), "Browser on mac");
 });
 
 test("every known failure has its own message", () => {

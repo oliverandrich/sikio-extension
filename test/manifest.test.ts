@@ -10,7 +10,7 @@ import { iconPaths } from "./fakes";
 describe("manifest", () => {
   // Connecting reads the tab's address through the host permission for Sikio.
   test("no browser asks for the identity permission", () => {
-    for (const browser of ["firefox", "chrome"]) {
+    for (const browser of ["safari", "firefox", "chrome"]) {
       assert.deepEqual(manifest(browser).permissions, ["storage"], browser);
     }
   });
@@ -29,8 +29,16 @@ describe("manifest", () => {
     assert.deepEqual(chrome.action?.default_icon, toolbarState("none", { png: true }).icon);
   });
 
+  // Safari has URL.parse(), which reads every address, from 18.0.
+  test("safari names its minimum version and the light PNG icons", () => {
+    const safari = manifest("safari");
+    assert.deepEqual(safari.browser_specific_settings, { safari: { strict_min_version: "18.0" } });
+    assert.deepEqual(safari.icons, toolbarState("available", { png: true }).icon);
+    assert.deepEqual(safari.action?.default_icon, toolbarState("none", { png: true }).icon);
+  });
+
   test("every icon a manifest names exists", () => {
-    for (const browser of ["firefox", "chrome"]) {
+    for (const browser of ["safari", "firefox", "chrome"]) {
       const { icons = {}, action } = manifest(browser);
       for (const file of [...iconPaths(icons), ...iconPaths(action?.default_icon ?? {})]) {
         assert.ok(existsSync(new URL(`../public/${file}`, import.meta.url)), `${browser}: ${file}`);

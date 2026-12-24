@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- The extension builds for Safari as well, from version 18. Sikio lists it as Safari.
 - The options page connects the extension to a Sikio instance. The account confirms in Sikio,
   and no token is copied by hand. The sign-in opens in an ordinary tab, which closes once the
   extension has its token. This needs a Sikio that accepts `/extension/connected` as redirect
@@ -16,8 +17,8 @@ All notable changes to this project are documented here. The format follows
   or video to add. A check marks what you subscribe to or have in your library. It is greyed
   out where a page offers nothing. Each page load sends the page's feed URLs to Sikio's match
   endpoint, so a subscription changed in Sikio shows at once.
-- In Chrome the toolbar icon follows the browser's light or dark appearance, as it does in
-  Firefox.
+- In Safari and Chrome the toolbar icon follows the browser's light or dark appearance, as it
+  does in Firefox.
 - Its popup subscribes to the page's sources and adds its episode or video to the inbox or the
   queue. It shows the episode or video as a card with its picture, date and runtime, and the
   sources with theirs. Pictures load through Sikio, so publishers never see the popup.

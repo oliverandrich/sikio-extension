@@ -17,12 +17,12 @@ tests and docs.
 
 ## Architecture
 
-- WXT builds the extension from `src/` for Firefox and Chrome, both as MV3. `src/entrypoints/`
+- WXT builds the extension from `src/` for Safari, Firefox and Chrome, all as MV3. `src/entrypoints/`
   holds what the browser loads. `src/manifest.ts` adds the manifest keys WXT does not derive.
 - Modules import what they use from `#imports`; auto-imports are off.
 - Code tells the browsers apart by `import.meta.env.BROWSER`. Vitest passes `FIREFOX` as a
   string, so `!import.meta.env.FIREFOX` is always false there.
-- Firefox shows SVG icons, which follow the colour scheme. Chrome shows only PNG icons.
+- Firefox shows SVG icons, which follow the colour scheme. Safari and Chrome get PNG icons.
   `mise run icons` renders a light and a dark set from the SVGs into `public/icons/`. Rerun it
   after changing an SVG and commit the PNGs. The content script reports the colour scheme, and
   the background picks the set.
