@@ -8,7 +8,7 @@ export default defineContentScript({
   runAt: "document_idle",
   main() {
     const runtime = browser.runtime;
-    answerLinks(runtime, document);
+    answerLinks(runtime, document, location, (...args) => fetch(...args));
     // Firefox's SVG toolbar icon follows the colour scheme itself.
     if (import.meta.env.BROWSER !== "firefox") {
       reportScheme(runtime, matchMedia("(prefers-color-scheme: dark)"));

@@ -38,6 +38,8 @@ tests and docs.
   cookies to tell a podcast from a news feed. A feed on another host needs https and a host
   name that is no local or private address literal. Only feeds with something to play and
   YouTube channel ids go to `subscriptions/match`. News and blog feeds never go to Sikio.
+  On YouTube, the content script reads a channel's page for its feed after an in-page navigation,
+  since the document keeps the feed link of the channel it was loaded for.
   The prefetch option, off by default, sends `lookup` for every page with a source or item.
   The answer is kept per tab in `storage.session` for the popup.
 - The token lives in `storage.local` and goes to the configured instance only.

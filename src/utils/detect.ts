@@ -11,6 +11,27 @@ const PEERTUBE_ID =
   /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[1-9A-HJ-NP-Za-km-z]{22})$/i;
 const APPLE_SHOW = /\/podcast\/(?:[^/]+\/)?id\d+\/?$/;
 
+/**
+ * Returns the path that names a YouTube channel, such as `/@name` for `/@name/videos`, or null
+ * for any other page. YouTube ignores the case of a handle.
+ */
+export function youtubeChannelPath(pageUrl: string): string | null {
+  const page = webAddress(pageUrl);
+  if (!page || !YOUTUBE_HOSTS.has(page.hostname)) return null;
+  const [first = "", second] = page.pathname.split("/").filter(Boolean);
+  if (first.startsWith("@")) return `/${first.toLowerCase()}`;
+  return second && ["channel", "c", "user"].includes(first) ? `/${first}/${second}` : null;
+}
+
+const channelFeedUrl = (id: string) => `https://www.youtube.com/feeds/videos.xml?channel_id=${id}`;
+
+/** Returns the feed links that YouTube's page `html` of a channel names. */
+export function youtubeFeedLinks(html: string): PageLink[] {
+  const id = html.match(/\/feeds\/videos\.xml\?channel_id=([\w-]+)/)?.[1];
+  if (!id || !CHANNEL_ID.test(id)) return [];
+  return [{ rel: "alternate", type: "application/rss+xml", href: channelFeedUrl(id) }];
+}
+
 /** The attributes of a page's <link> element. */
 export interface PageLink {
   rel: string | null;
@@ -76,8 +97,7 @@ function fromAddress(page: URL): Detected {
   const found = (sources: Source[], item: Item | null = null): Detected => ({ sources, item });
 
   if (youtube && first === "channel" && second && CHANNEL_ID.test(second)) {
-    const feedUrl = `https://www.youtube.com/feeds/videos.xml?channel_id=${second}`;
-    return found([{ kind: "youtube", feedUrl, channelId: second }]);
+    return found([{ kind: "youtube", feedUrl: channelFeedUrl(second), channelId: second }]);
   }
 
   const video =
@@ -105,7 +125,7 @@ function fromAddress(page: URL): Detected {
 function uniqueSources(sources: Source[]): Source[] {
   const seen = new Set<string>();
   return sources.filter((s) => {
-    const key = s.kind === "youtube" ? s.channelId : s.kind === "feed" ? s.feedUrl : s.pageUrl;
+    const key = s.kind === "youtube" ? s.channelId : s.kind === "apple" ? s.pageUrl : s.feedUrl;
     if (seen.has(key)) return false;
     seen.add(key);
     return true;

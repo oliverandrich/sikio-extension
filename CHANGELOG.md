@@ -24,5 +24,8 @@ All notable changes to this project are documented here. The format follows
   sources with theirs. Pictures load through Sikio, so publishers never see the popup.
 - The options page shows the connected Sikio, the name it lists this browser under, and the
   lookup in the background as a switch.
+- On YouTube, the toolbar button follows a change from one channel to another or to the home page.
+  YouTube keeps the first channel's feed link in the page, so the extension reads the feed of a
+  channel opened this way from the channel's page on YouTube.
 - An option on the options page looks up pages in the background, so the popup opens with its
   content. It is off by default, since Sikio then reads every page with a source or item.
