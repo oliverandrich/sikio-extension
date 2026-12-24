@@ -15,13 +15,13 @@ import {
 import { type Client, createClient, instanceHost, type LookupResult } from "@/utils/api";
 import { dropRejectedToken } from "@/utils/connect";
 import { detect } from "@/utils/detect";
-import { hasCode } from "@/utils/errors";
+import { tokenRejected } from "@/utils/errors";
 import { type MessageKey, t, translatePage } from "@/utils/i18n";
 import { icon, labelled } from "@/utils/icon";
 import { feedChecker } from "@/utils/feeds";
 import { errorMessage } from "@/utils/messages";
 import { type Action, placeState, popupModel } from "@/utils/popup-model";
-import { preview } from "@/utils/previews";
+import { keepAnswer, type Preview, preview, replaces } from "@/utils/previews";
 import type { BackgroundMessage } from "@/utils/protocol";
 import { report } from "@/utils/report";
 import { readSettings } from "@/utils/settings";
@@ -42,6 +42,10 @@ const ACTION_LABELS: Record<Action, MessageKey> = { inbox: "inbox", queue: "queu
 const META = "text-meta text-muted";
 // An item and its source often share a picture; each path is requested once.
 const pictures = new Map<string, Promise<Blob>>();
+// A lookup shorter than this shows no "Looking…".
+const PATIENCE_MS = 200;
+// Whether a button was pressed. An answer looked up before that no longer replaces the content.
+let acted = false;
 // Read once, so a 401 drops only the token this popup used.
 const stored = readSettings();
 
@@ -93,6 +97,7 @@ function actionButton(label: Node[], action: () => Promise<void>, className: str
     const buttons = [...content.querySelectorAll("button")];
     for (const button of buttons) button.disabled = true;
     report("");
+    acted = true;
     try {
       await action();
     } catch (error) {
@@ -240,10 +245,9 @@ function sourcesBox(api: Client, tab: Tab, sources: Model["sources"]) {
 }
 
 // With the prefetch option, the background has looked the page up already or is doing so.
-async function prepared(tab: Tab) {
-  report(t("looking"));
+async function prepared(tab: Tab, running = false) {
   const session = { storage: browser.storage.session, onChanged: browser.storage.onChanged };
-  return preview({ ...session, tabId: tab.id, url: tab.url }).catch(() => null);
+  return preview({ ...session, tabId: tab.id, url: tab.url, running }).catch(() => null);
 }
 
 // Only a page the extension detected goes to Sikio, as the API asks. The feed check matches the
@@ -257,7 +261,6 @@ async function look(api: Client, tab: Tab): Promise<LookupResult | "unread" | nu
     return links || !/^https?:/.test(tab.url) ? null : "unread";
   }
 
-  report(t("looking"));
   return api.lookup(tab.url);
 }
 
@@ -277,13 +280,41 @@ async function main() {
   }
   const tab: Tab = { ...active, id: active.id, url: active.url };
   const api = createClient(instance, { token });
-  const kept = prefetch ? await prepared(tab) : null;
-  const found = kept ?? (await look(api, tab));
+  const looking = setTimeout(() => report(t("looking")), PATIENCE_MS);
+  let kept: Preview | null = null;
+  let found: LookupResult | "unread" | null;
+  try {
+    kept = prefetch ? await prepared(tab) : null;
+    found = kept ? kept.answer : await look(api, tab);
+  } finally {
+    clearTimeout(looking);
+  }
   if (found === "unread") {
     report(t("reloadPage"));
     return;
   }
-  const model = popupModel(found ?? {});
+  show(api, tab, found);
+  if (!prefetch || !found || kept?.fresh) return;
+
+  // With the prefetch option, the next opening shows this answer at once. A stale answer stays in
+  // view until the background's running lookup or an own one answers.
+  let answer = found;
+  if (kept) {
+    try {
+      answer = (await prepared(tab, true))?.answer ?? (await api.lookup(tab.url));
+    } catch (error) {
+      // The content in view stays usable. Only a rejected token needs the person's attention.
+      if (tokenRejected(error)) throw error;
+      return;
+    }
+  }
+  if (acted || !replaces(answer, found)) return;
+  if (JSON.stringify(answer) !== JSON.stringify(found)) show(api, tab, answer);
+  await keepAnswer({ storage: browser.storage.session, tabId: tab.id, url: tab.url, answer });
+}
+
+function show(api: Client, tab: Tab, answer: LookupResult | null) {
+  const model = popupModel(answer ?? {});
   report(model.empty ? NOTHING : "");
 
   const sections: Node[] = [];
@@ -294,5 +325,5 @@ async function main() {
 
 main().catch((error) => {
   failed(error);
-  if (hasCode(error) && error.code === "invalid_token") content.replaceChildren(optionsButton());
+  if (tokenRejected(error)) content.replaceChildren(optionsButton());
 });

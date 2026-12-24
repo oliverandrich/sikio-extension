@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { LookupResult } from "./api";
+import { isEmpty, type LookupResult } from "./api";
 import { type MessageKey, t } from "./i18n";
 
 export type Action = "inbox" | "queue";
@@ -91,6 +91,6 @@ export function popupModel({ sources = [], item = null }: LookupResult, format: 
       meta: itemMeta(item.published, item.duration, format),
       ...placeState(item.place),
     },
-    empty: sources.length === 0 && !item,
+    empty: isEmpty({ sources, item }),
   };
 }

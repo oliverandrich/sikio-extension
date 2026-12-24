@@ -5,7 +5,7 @@ import { createClient, type LookupResult } from "./api";
 import { dropRejectedToken } from "./connect";
 import { feedChecker } from "./feeds";
 import { t } from "./i18n";
-import { dropPreview, prepare } from "./previews";
+import { dropPreview, dropPreviews, prepare } from "./previews";
 import type { BackgroundMessage } from "./protocol";
 import { darkItem, prefetchItem, readSettings, tokenItem } from "./settings";
 import { type PageStatus, pageStatus } from "./status";
@@ -33,7 +33,10 @@ export function startBackground() {
 
   // Connecting or disconnecting changes what every open page shows. Turning the prefetch option
   // on prepares the popups of open pages.
-  tokenItem.watch(() => updateAll());
+  tokenItem.watch(async () => {
+    await dropPreviews(session).catch(() => {});
+    await updateAll();
+  });
   prefetchItem.watch((on) => {
     if (on) updateAll();
   });
@@ -51,7 +54,13 @@ export function startBackground() {
   });
 
   browser.runtime.onMessage.addListener((message: BackgroundMessage) => {
-    if (message?.type === "changed") browser.tabs.get(message.tabId).then(update, () => {});
+    if (message?.type === "changed") {
+      // The kept answers are from before the change, and other tabs may show the same source.
+      dropPreviews(session)
+        .then(() => browser.tabs.get(message.tabId))
+        .then(update)
+        .catch(() => {});
+    }
     if (message?.type === "scheme" && png) {
       schemes = schemes.then(() => setScheme(message.dark === true)).catch(() => {});
     }

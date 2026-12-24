@@ -80,6 +80,37 @@ describe("background", () => {
     );
   });
 
+  // The popup changed the library, so the answer from before must not show again.
+  test("a change made in the popup drops the kept answers of every tab", async () => {
+    startBackground();
+    const tabId = await complete(VIDEO);
+    await fakeBrowser.storage.session.set({
+      [`preview:${tabId}`]: { url: VIDEO },
+      "preview:99": { url: VIDEO },
+    });
+
+    await fakeBrowser.runtime.sendMessage({ type: "changed", tabId });
+
+    await vi.waitFor(async () => {
+      const kept = Object.keys(await fakeBrowser.storage.session.get(null));
+      assert.deepEqual(kept.filter((name) => name.startsWith("preview:")), []);
+    });
+  });
+
+  // Another account has other subscriptions, so no popup may show the previous one's.
+  test("a new connection drops every kept answer", async () => {
+    startBackground();
+    await fakeBrowser.storage.session.set({ "preview:1": { url: VIDEO }, "feed:x": 1 });
+
+    await tokenItem.setValue("other");
+
+    await vi.waitFor(async () => {
+      const kept = await fakeBrowser.storage.session.get(null);
+      assert.ok(!("preview:1" in kept));
+      assert.ok("feed:x" in kept);
+    });
+  });
+
   // A 401 means the account disconnected the extension in Sikio.
   test("a rejected token is dropped", async () => {
     await connect({ status: 401, body: { error: "invalid_token" } });

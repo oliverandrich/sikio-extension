@@ -30,4 +30,5 @@ All notable changes to this project are documented here. The format follows
   YouTube keeps the first channel's feed link in the page, so the extension reads the feed of a
   channel opened this way from the channel's page on YouTube.
 - An option on the options page looks up pages in the background, so the popup opens with its
-  content. It is off by default, since Sikio then reads every page with a source or item.
+  content. An answer older than five minutes shows at once and is looked up again meanwhile. It is
+  off by default, since Sikio then reads every page with a source or item.
