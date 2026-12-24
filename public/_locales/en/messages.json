@@ -59,6 +59,9 @@
   "kindMediathek": {
     "message": "Mediathek series"
   },
+  "kindDjangotv": {
+    "message": "DjangoTV channel"
+  },
   "placeQueue": {
     "message": "In your queue"
   },

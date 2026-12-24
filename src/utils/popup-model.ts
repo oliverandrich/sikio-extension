@@ -10,6 +10,7 @@ const KINDS: Record<string, MessageKey> = {
   youtube: "kindYoutube",
   peertube: "kindPeertube",
   mediathek: "kindMediathek",
+  djangotv: "kindDjangotv",
 };
 
 const PLACES: Record<string, MessageKey> = {

@@ -100,6 +100,27 @@ describe("detect", () => {
     }
   });
 
+  // Its items look like a blog's, so the address decides, as in Sikio. The feeds at /feeds/ mix
+  // all channels, and Sikio refuses them.
+  test("a DjangoTV page's source is its channel's feed", () => {
+    const page = "https://djangotv.com/podcasts/djangochat/";
+    const links = ["podcasts/djangochat/feed/", "podcasts/djangochat/atom/", "feeds/", "feeds/atom/"];
+    const { sources } = detect(page, links.map((path) => rss(`https://djangotv.com/${path}`)));
+    assert.deepEqual(sources, [{ kind: "djangotv", feedUrl: `${page}feed/` }]);
+  });
+
+  test("a video's page on DjangoTV is an item", () => {
+    const url = "https://djangotv.com/videos/djangochat/2026/django-in-space-loes-crama/";
+    assert.deepEqual(detect(url, []).item, { kind: "djangotv", url });
+  });
+
+  test("other DjangoTV pages are no item", () => {
+    for (const path of ["", "videos/", "videos/djangocon-us/2026/", "podcasts/djangochat/"]) {
+      assert.equal(detect(`https://djangotv.com/${path}`, []).item, null, path);
+    }
+    assert.equal(detect("https://example.org/videos/a/2026/b/", []).item, null);
+  });
+
   test("other YouTube pages are no item", () => {
     for (const url of [
       "https://www.youtube.com/",

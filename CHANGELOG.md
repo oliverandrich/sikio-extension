@@ -29,6 +29,7 @@ All notable changes to this project are documented here. The format follows
 - On YouTube, the toolbar button follows a change from one channel to another or to the home page.
   YouTube keeps the first channel's feed link in the page, so the extension reads the feed of a
   channel opened this way from the channel's page on YouTube.
+- The extension offers the channels, podcasts and years of DjangoTV and its videos.
 - An option on the options page looks up pages in the background, so the popup opens with its
   content. An answer older than five minutes shows at once and is looked up again meanwhile. It is
   off by default, since Sikio then reads every page with a source or item.
