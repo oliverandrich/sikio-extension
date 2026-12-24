@@ -187,5 +187,8 @@
   },
   "general": {
     "message": "Something went wrong in Sikio. Try again later."
+  },
+  "reloadPage": {
+    "message": "Reload this page so that Sikio can read it. If that does not help, allow access to the website in the browser's settings."
   }
 }

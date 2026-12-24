@@ -97,7 +97,7 @@ export function startBackground() {
       return;
     }
 
-    const links = await pageLinks(tabId);
+    const links = (await pageLinks(tabId)) ?? [];
     const api = createClient(instance, { token });
     const rejected = async (error: unknown): Promise<never> => {
       await dropRejectedToken(local, token, error);

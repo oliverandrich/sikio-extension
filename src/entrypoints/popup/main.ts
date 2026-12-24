@@ -247,11 +247,15 @@ async function prepared(tab: Tab) {
 }
 
 // Only a page the extension detected goes to Sikio, as the API asks. The feed check matches the
-// toolbar button and shares its answers in storage.session. Returns null for any other page.
-async function look(api: Client, tab: Tab): Promise<LookupResult | null> {
+// toolbar button and shares its answers in storage.session. Returns null for any other
+// page, and "unread" for a website whose links the extension cannot read.
+async function look(api: Client, tab: Tab): Promise<LookupResult | "unread" | null> {
   const playable = feedChecker({ storage: browser.storage.session });
-  const detected = await keepPlayable(detect(tab.url, await pageLinks(tab.id)), tab.url, playable);
-  if (detected.sources.length === 0 && !detected.item) return null;
+  const links = await pageLinks(tab.id);
+  const detected = await keepPlayable(detect(tab.url, links ?? []), tab.url, playable);
+  if (detected.sources.length === 0 && !detected.item) {
+    return links || !/^https?:/.test(tab.url) ? null : "unread";
+  }
 
   report(t("looking"));
   return api.lookup(tab.url);
@@ -274,7 +278,12 @@ async function main() {
   const tab: Tab = { ...active, id: active.id, url: active.url };
   const api = createClient(instance, { token });
   const kept = prefetch ? await prepared(tab) : null;
-  const model = popupModel(kept ?? (await look(api, tab)) ?? {});
+  const found = kept ?? (await look(api, tab));
+  if (found === "unread") {
+    report(t("reloadPage"));
+    return;
+  }
+  const model = popupModel(found ?? {});
   report(model.empty ? NOTHING : "");
 
   const sections: Node[] = [];

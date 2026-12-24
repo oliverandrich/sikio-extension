@@ -67,6 +67,19 @@ describe("background", () => {
     assert.deepEqual(iconOf(tabId)?.path, toolbarState("in_library", { png: true }).icon);
   });
 
+  // A tab opened before the extension was reloaded has no content script. Safari then answers
+  // with undefined.
+  test("a video in a tab without a content script still shows its place", async () => {
+    await connect({ body: { sources: [], item: { title: "V", place: "queue" } } });
+    vi.mocked(fakeBrowser.tabs.sendMessage).mockResolvedValue(undefined);
+    startBackground();
+    const tabId = await complete(VIDEO);
+
+    await vi.waitFor(async () =>
+      assert.equal(await fakeBrowser.action.getTitle({ tabId }), t(toolbarState("in_library").title)),
+    );
+  });
+
   // A 401 means the account disconnected the extension in Sikio.
   test("a rejected token is dropped", async () => {
     await connect({ status: 401, body: { error: "invalid_token" } });
