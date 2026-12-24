@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, type MockInstance, test, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { startBackground } from "@/utils/background";
+import { t } from "@/utils/i18n";
 import { darkItem, instanceItem, tokenItem } from "@/utils/settings";
 import { toolbarState } from "@/utils/toolbar";
 import { type FakeResponse, fakeFetch } from "./fakes";
@@ -61,7 +62,7 @@ describe("background", () => {
     const tabId = await complete(VIDEO);
 
     await vi.waitFor(async () =>
-      assert.equal(await fakeBrowser.action.getTitle({ tabId }), toolbarState("in_library").title),
+      assert.equal(await fakeBrowser.action.getTitle({ tabId }), t(toolbarState("in_library").title)),
     );
     assert.deepEqual(iconOf(tabId)?.path, toolbarState("in_library", { png: true }).icon);
   });

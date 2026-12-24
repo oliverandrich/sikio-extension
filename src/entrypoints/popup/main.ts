@@ -16,6 +16,7 @@ import { type Client, createClient, instanceHost, type LookupResult } from "@/ut
 import { dropRejectedToken } from "@/utils/connect";
 import { detect } from "@/utils/detect";
 import { hasCode } from "@/utils/errors";
+import { type MessageKey, t, translatePage } from "@/utils/i18n";
 import { icon, labelled } from "@/utils/icon";
 import { feedChecker } from "@/utils/feeds";
 import { errorMessage } from "@/utils/messages";
@@ -30,13 +31,14 @@ import { pageLinks } from "@/utils/tabs";
 type Tab = Browser.tabs.Tab & { id: number; url: string };
 type Model = ReturnType<typeof popupModel>;
 
+translatePage();
 const content = document.getElementById("content") as HTMLElement;
 const host = document.getElementById("host") as HTMLElement;
 const options = document.getElementById("options") as HTMLButtonElement;
 options.append(icon(SlidersHorizontal));
 options.addEventListener("click", () => browser.runtime.openOptionsPage());
-const NOTHING = "Nothing to add on this page.";
-const ACTION_LABELS: Record<Action, string> = { inbox: "Inbox", queue: "Queue" };
+const NOTHING = t("nothingHere");
+const ACTION_LABELS: Record<Action, MessageKey> = { inbox: "inbox", queue: "queue" };
 const META = "text-meta text-muted";
 // An item and its source often share a picture; each path is requested once.
 const pictures = new Map<string, Promise<Blob>>();
@@ -63,7 +65,7 @@ function element(
 
 function optionsButton() {
   return element("button", {
-    text: "Open options",
+    text: t("openOptions"),
     className: "btn-primary self-start px-3 py-2",
     onClick: () => browser.runtime.openOptionsPage(),
   });
@@ -145,12 +147,12 @@ const subscribed = () =>
   element(
     "span",
     { className: "inline-flex items-center gap-1 text-meta font-semibold text-signal-strong" },
-    labelled(Check, "Subscribed", 14),
+    labelled(Check, t("subscribed"), 14),
   );
 
 function sourceRow(api: Client, tab: Tab, source: Model["sources"][number]) {
   const subscribe = actionButton(
-    labelled(Plus, "Subscribe", 14),
+    labelled(Plus, t("subscribe"), 14),
     async () => {
       await api.subscribe(source.feedUrl);
       subscribe.replaceWith(subscribed());
@@ -161,7 +163,7 @@ function sourceRow(api: Client, tab: Tab, source: Model["sources"][number]) {
   const kind = element(
     "div",
     { className: `flex items-center gap-1 ${META}` },
-    labelled(source.kind === "Podcast" ? Mic : Video, source.kind, 12),
+    labelled(source.podcast ? Mic : Video, source.kind, 12),
   );
 
   return element("div", { className: "flex items-center gap-3 px-3 py-2.5" }, [
@@ -188,7 +190,7 @@ function itemCard(api: Client, tab: Tab, item: NonNullable<Model["item"]>) {
     actions.replaceChildren(
       ...list.map((at) =>
         actionButton(
-          labelled(ACTION_ICONS[at], ACTION_LABELS[at]),
+          labelled(ACTION_ICONS[at], t(ACTION_LABELS[at])),
           async () => {
             const added = (await api.add(tab.url, at)) as { place?: string } | undefined;
             const next = placeState(added?.place ?? at);
@@ -226,7 +228,7 @@ function itemCard(api: Client, tab: Tab, item: NonNullable<Model["item"]>) {
 function sourcesBox(api: Client, tab: Tab, sources: Model["sources"]) {
   return element("section", {}, [
     element("h2", {
-      text: "Sources on this page",
+      text: t("sourcesHere"),
       className: "px-1 pb-1 text-meta font-semibold tracking-wide text-muted uppercase",
     }),
     element(
@@ -239,7 +241,7 @@ function sourcesBox(api: Client, tab: Tab, sources: Model["sources"]) {
 
 // With the prefetch option, the background has looked the page up already or is doing so.
 async function prepared(tab: Tab) {
-  report("Looking…");
+  report(t("looking"));
   const session = { storage: browser.storage.session, onChanged: browser.storage.onChanged };
   return preview({ ...session, tabId: tab.id, url: tab.url }).catch(() => null);
 }
@@ -251,7 +253,7 @@ async function look(api: Client, tab: Tab): Promise<LookupResult | null> {
   const detected = await keepPlayable(detect(tab.url, await pageLinks(tab.id)), tab.url, playable);
   if (detected.sources.length === 0 && !detected.item) return null;
 
-  report("Looking…");
+  report(t("looking"));
   return api.lookup(tab.url);
 }
 
@@ -259,7 +261,7 @@ async function main() {
   const { instance, token, prefetch } = await stored;
   host.textContent = instanceHost(instance);
   if (!instance || !token) {
-    report("Connect this browser to your Sikio first.");
+    report(t("connectFirst"));
     content.replaceChildren(optionsButton());
     return;
   }

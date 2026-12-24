@@ -1,21 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import type { LookupResult } from "./api";
+import { type MessageKey, t } from "./i18n";
 
 export type Action = "inbox" | "queue";
 
-const KINDS: Record<string, string> = {
-  podcast: "Podcast",
-  youtube: "YouTube channel",
-  peertube: "PeerTube channel",
-  mediathek: "Mediathek series",
+const KINDS: Record<string, MessageKey> = {
+  podcast: "kindPodcast",
+  youtube: "kindYoutube",
+  peertube: "kindPeertube",
+  mediathek: "kindMediathek",
 };
 
-const PLACES: Record<string, string> = {
-  queue: "In your queue",
-  inbox: "In your inbox",
-  heard: "Heard",
-  all: "In your library",
+const PLACES: Record<string, MessageKey> = {
+  queue: "placeQueue",
+  inbox: "placeInbox",
+  heard: "placeHeard",
+  all: "placeAll",
 };
 
 /**
@@ -31,7 +32,8 @@ export function placeState(place: string | null | undefined): {
     : place === "queue"
       ? []
       : ["queue"];
-  return { place: (place && PLACES[place]) ?? null, actions };
+  const name = place ? PLACES[place] : undefined;
+  return { place: name ? t(name) : null, actions };
 }
 
 /** Where dates are written; the browser's language and zone unless a test names them. */
@@ -71,13 +73,17 @@ export function itemMeta(
  */
 export function popupModel({ sources = [], item = null }: LookupResult, format: DateFormat = {}) {
   return {
-    sources: sources.map((s) => ({
-      feedUrl: s.feed_url,
-      title: s.title || s.feed_url,
-      kind: KINDS[s.kind] ?? s.kind,
-      picture: s.picture_url ?? null,
-      subscribed: s.subscribed,
-    })),
+    sources: sources.map((s) => {
+      const kind = KINDS[s.kind];
+      return {
+        feedUrl: s.feed_url,
+        title: s.title || s.feed_url,
+        podcast: s.kind === "podcast",
+        kind: kind ? t(kind) : s.kind,
+        picture: s.picture_url ?? null,
+        subscribed: s.subscribed,
+      };
+    }),
     item: item && {
       title: item.title,
       source: item.source,

@@ -14,8 +14,8 @@ export function manifest(browser: string): UserManifest {
 
   return {
     name: "Sikio",
-    description:
-      "Subscribe to the page's podcast or channel in Sikio, or add its episode or video.",
+    description: "__MSG_description__",
+    default_locale: "en",
     permissions: ["storage"],
     optional_host_permissions: ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
     icons: firefox ? { 48: "icons/sikio.svg", 96: "icons/sikio.svg" } : icon("available"),

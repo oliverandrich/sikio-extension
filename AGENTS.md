@@ -26,6 +26,8 @@ tests and docs.
   `mise run icons` renders a light and a dark set from the SVGs into `public/icons/`. Rerun it
   after changing an SVG and commit the PNGs. The content script reports the colour scheme, and
   the background picks the set.
+- Texts live in `public/_locales/`, in English and German. `t()` from `src/utils/i18n.ts` returns
+  one; HTML names it in `data-i18n`. Add each text to both catalogues, with Sikio's German terms.
 - `src/utils/settings.ts` defines the values in `storage.local` as WXT storage items.
 - Logic lives in `src/utils/`. Modules take `browser.*` areas or `fetch` as arguments where tests
   pass fakes. `src/utils/background.ts` uses `browser` directly; its tests run on WXT's

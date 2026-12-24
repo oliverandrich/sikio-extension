@@ -4,6 +4,7 @@ import { type Browser, browser } from "#imports";
 import { createClient, type LookupResult } from "./api";
 import { dropRejectedToken } from "./connect";
 import { feedChecker } from "./feeds";
+import { t } from "./i18n";
 import { dropPreview, prepare } from "./previews";
 import type { BackgroundMessage } from "./protocol";
 import { darkItem, prefetchItem, readSettings, tokenItem } from "./settings";
@@ -126,7 +127,7 @@ export function startBackground() {
     const shown = toolbarState(status, { png, dark: await dark });
     await Promise.all([
       browser.action.setIcon({ tabId, path: shown.icon }),
-      browser.action.setTitle({ tabId, title: shown.title }),
+      browser.action.setTitle({ tabId, title: t(shown.title) }),
       png && keepStatus(session, tabId, status),
     ]);
   }

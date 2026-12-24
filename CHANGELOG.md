@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- The popup, the options page and the toolbar titles are in German or English, following the
+  browser's language.
 - The extension builds for Safari as well, from version 18. Sikio lists it as Safari.
 - The options page connects the extension to a Sikio instance. The account confirms in Sikio,
   and no token is copied by hand. The sign-in opens in an ordinary tab, which closes once the

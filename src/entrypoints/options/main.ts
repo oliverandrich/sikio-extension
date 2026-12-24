@@ -5,6 +5,7 @@ import { browser } from "#imports";
 import { Check, ExternalLink } from "lucide";
 import { hostPattern, instanceBase, instanceHost } from "@/utils/api";
 import { connect } from "@/utils/connect";
+import { t, translatePage } from "@/utils/i18n";
 import { icon } from "@/utils/icon";
 import { clientLabel, errorMessage } from "@/utils/messages";
 import { report } from "@/utils/report";
@@ -22,6 +23,7 @@ const input = byId<HTMLInputElement>("instance");
 const button = byId<HTMLButtonElement>("connect");
 const connected = byId<HTMLElement>("connected");
 
+translatePage();
 byId("connected-icon").append(icon(Check));
 byId("open-instance").append(icon(ExternalLink, 14));
 
@@ -40,7 +42,7 @@ function show({
   form.hidden = Boolean(token);
   byId("connected-instance").textContent = instanceHost(instance);
   byId<HTMLAnchorElement>("open-instance").href = instance ?? "";
-  byId("connected-client").textContent = client ? `Connected as ${client}` : "";
+  byId("connected-client").textContent = client ? t("connectedAs", client) : "";
 }
 
 byId("change").addEventListener("click", () => {
@@ -62,11 +64,11 @@ form.addEventListener("submit", async (event) => {
     // Firefox grants a permission only while the click is being handled, so this request comes
     // before any other await.
     if (!(await browser.permissions.request({ origins: [pattern] }))) {
-      report("Sikio needs access to its own address to add and subscribe.", true);
+      report(t("needsAccess"), true);
       return;
     }
 
-    report("Waiting for the sign-in tab…");
+    report(t("waiting"));
     // Only Firefox offers getBrowserInfo.
     const runtime = browser.runtime as typeof browser.runtime & {
       getBrowserInfo?: () => Promise<{ name: string }>;
@@ -82,7 +84,7 @@ form.addEventListener("submit", async (event) => {
     show({ instance: base.href, token, client });
 
     if (!previous || previous === base.href) {
-      report("Connected.");
+      report(t("connected"));
       return;
     }
 
@@ -90,8 +92,7 @@ form.addEventListener("submit", async (event) => {
     // stays listed in that Sikio.
     const old = hostPattern(instanceBase(previous));
     if (old !== pattern) await browser.permissions.remove({ origins: [old] });
-    const settings = "Settings → Browser extensions";
-    report(`Connected. ${previous} still lists this browser under ${settings}.`);
+    report(t("connectedPrevious", previous));
   } catch (error) {
     report(errorMessage(error), true);
   } finally {
@@ -108,7 +109,7 @@ prefetch.addEventListener("change", () => prefetchItem.setValue(prefetch.checked
 byId("disconnect").addEventListener("click", async () => {
   await tokenItem.removeValue();
   show({ instance: input.value || null });
-  report("Disconnected.");
+  report(t("disconnected"));
 });
 
 // Firefox lets a person withhold the content script's access to websites, which leaves the
@@ -135,4 +136,4 @@ const reachable =
   }));
 
 show(reachable ? saved : { instance: saved.instance });
-if (!reachable) report("Access to your Sikio was removed in the browser. Connect again.", true);
+if (!reachable) report(t("accessRemoved"), true);

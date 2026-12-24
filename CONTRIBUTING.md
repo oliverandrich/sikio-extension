@@ -24,7 +24,7 @@ under Safari → Settings → Developer and pick `dist/safari-mv3/`. The Develop
 - `src/entrypoints/`: background, content script, popup and options page.
 - `src/utils/`: the modules the entrypoints use.
 - `src/assets/`: the stylesheet the popup and the options page import.
-- `public/`: files WXT copies as they are, such as the icons.
+- `public/`: files WXT copies as they are, such as the icons and the texts in `_locales/`.
 - `test/`: Vitest tests for `src/` and `scripts/`.
 - `scripts/`: `icons.ts` renders the PNG icons in `public/icons/light/` and
   `public/icons/dark/` with resvg. `mise run icons` runs it.

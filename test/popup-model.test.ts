@@ -25,6 +25,7 @@ test("sources carry their feed, title, kind name and state", () => {
     {
       feedUrl: "https://e.org/feed",
       title: "Show",
+      podcast: true,
       kind: "Podcast",
       picture: "/api/v1/pictures/a",
       subscribed: false,
@@ -32,6 +33,7 @@ test("sources carry their feed, title, kind name and state", () => {
     {
       feedUrl: "https://e.org/feed",
       title: "Show",
+      podcast: false,
       kind: "YouTube channel",
       picture: "/api/v1/pictures/a",
       subscribed: true,
