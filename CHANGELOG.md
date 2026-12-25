@@ -32,6 +32,7 @@ All notable changes to this project are documented here. The format follows
   YouTube keeps the first channel's feed link in the page, so the extension reads the feed of a
   channel opened this way from the channel's page on YouTube.
 - The extension offers the channels, podcasts and years of DjangoTV and its videos.
+- The extension offers the videos of PyVideo that are on YouTube.
 - The extension offers the conferences of media.ccc.de and their talks. This needs Sikio 0.17.
 - An option on the options page looks up pages in the background, so the popup opens with its
   content. An answer older than five minutes shows at once and is looked up again meanwhile. It is
