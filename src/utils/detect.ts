@@ -11,6 +11,9 @@ const VIDEO_ID = /^[\w-]{11}$/;
 const PEERTUBE_ID =
   /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[1-9A-HJ-NP-Za-km-z]{22})$/i;
 const DJANGOTV_VIDEO = /^\/videos\/[^/]+\/\d{4}\/[^/]+\/?$/;
+const CCC_HOST = "media.ccc.de";
+// A conference has one feed per format. Sikio reads the MP4 one for each of the video formats.
+const CCC_VIDEO_FEED = /^\/c\/([^/]+)\/podcast\/(?:mp4|webm|av1)[^/]*\.xml$/;
 const APPLE_SHOW = /\/podcast\/(?:[^/]+\/)?id\d+\/?$/;
 
 /**
@@ -45,10 +48,11 @@ export type Source =
   | { kind: "feed"; feedUrl: string }
   | { kind: "youtube"; feedUrl: string; channelId: string }
   | { kind: "djangotv"; feedUrl: string }
+  | { kind: "ccc"; feedUrl: string }
   | { kind: "apple"; pageUrl: string };
 
 export interface Item {
-  kind: "youtube" | "peertube" | "podcast" | "djangotv";
+  kind: "youtube" | "peertube" | "podcast" | "djangotv" | "ccc";
   url: string;
 }
 
@@ -72,19 +76,34 @@ export function detect(pageUrl: string | undefined, links: PageLink[]): Detected
   return { ...address, sources: uniqueSources([...linkedFeeds(page, links), ...address.sources]) };
 }
 
-// Sikio refuses DjangoTV's feeds of the whole site, which mix all channels.
+const cccSource = (conference: string): Source => ({
+  kind: "ccc",
+  feedUrl: `https://${CCC_HOST}/c/${conference}/podcast/mp4-hq.xml`,
+});
+
+// Sikio refuses DjangoTV's feeds of the whole site, which mix all channels. Those of media.ccc.de
+// mix all conferences.
 function linkedFeeds(page: URL, links: PageLink[]): Source[] {
+  // media.ccc.de swaps pages in place, and `links` may still be those of the page before. Only its
+  // folders and talks need them; the address names a conference.
+  if (page.hostname === CCC_HOST && !/^\/[bv]\//.test(page.pathname)) return [];
+
   return links
     .filter((l) => relTokens(l.rel).includes("alternate") && FEED_TYPES.has(mimeType(l.type)))
     .map((l) => webAddress(l.href, page))
     .filter((url): url is URL => url !== null && !url.pathname.includes("/feeds/video-comments"))
     .filter((url) => !DJANGOTV_HOSTS.has(url.hostname) || url.pathname.endsWith("/feed/"))
+    .filter((url) => url.hostname !== CCC_HOST || url.pathname.startsWith("/c/"))
+    // A conference's own page also links its audio feeds. Another site may link one on purpose.
+    .filter((url) => page.hostname !== CCC_HOST || CCC_VIDEO_FEED.test(url.pathname))
     .map(feedSource);
 }
 
 function feedSource(url: URL): Source {
   // Its items look like a blog's, so the address marks the feed.
   if (DJANGOTV_HOSTS.has(url.hostname)) return { kind: "djangotv", feedUrl: url.href };
+  const conference = url.hostname === CCC_HOST && url.pathname.match(CCC_VIDEO_FEED)?.[1];
+  if (conference) return cccSource(conference);
   const channelId = youtubeFeedChannel(url);
   return channelId
     ? { kind: "youtube", feedUrl: url.href, channelId }
@@ -121,6 +140,12 @@ function fromAddress(page: URL): Detected {
 
   if (DJANGOTV_HOSTS.has(page.hostname) && DJANGOTV_VIDEO.test(page.pathname)) {
     return found([], { kind: "djangotv", url: page.href });
+  }
+
+  // A conference without talks links no feed of its own.
+  if (page.hostname === CCC_HOST && second) {
+    if (first === "c") return found([cccSource(second)]);
+    if (first === "v") return found([], { kind: "ccc", url: page.href });
   }
 
   // An Apple show link with `i` names one of its episodes.

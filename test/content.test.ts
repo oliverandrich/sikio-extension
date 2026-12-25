@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { answerLinks, type ContentRuntime, reportScheme } from "@/utils/content";
+import { answerLinks, type ContentRuntime, reportScheme, reportSwaps } from "@/utils/content";
 import type { PageLink } from "@/utils/detect";
 import type { BackgroundMessage } from "@/utils/protocol";
 
@@ -190,4 +190,14 @@ test("a failed scheme report throws nothing", () => {
     throw new Error("Extension context invalidated.");
   });
   reportScheme(runtime, scheme(false).query);
+});
+
+// media.ccc.de swaps its pages through Turbolinks, after the address has changed.
+test("a page swapped in by Turbolinks is reported", () => {
+  const { runtime, sent } = fakeRuntime();
+  const document = new EventTarget();
+  reportSwaps(runtime, document);
+  assert.deepEqual(sent, []);
+  document.dispatchEvent(new Event("turbolinks:load"));
+  assert.deepEqual(sent, [{ type: "swapped" }]);
 });

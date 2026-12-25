@@ -44,6 +44,8 @@ tests and docs.
   since the document keeps the feed link of the channel it was loaded for.
   The prefetch option, off by default, sends `lookup` for every page with a source or item.
   The answer is kept per tab in `storage.session` for the popup.
+  media.ccc.de swaps its pages through Turbolinks. The content script reports each swap, and the
+  background then reads the page's links again.
 - The token lives in `storage.local` and goes to the configured instance only.
 - The manifest declares `browsingActivity` under `data_collection_permissions`, since page URLs
   go to Sikio. Firefox reads that key from 140 on desktop and 142 on Android, so these are the

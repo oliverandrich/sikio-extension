@@ -62,6 +62,9 @@
   "kindDjangotv": {
     "message": "DjangoTV channel"
   },
+  "kindCcc": {
+    "message": "media.ccc.de conference"
+  },
   "placeQueue": {
     "message": "In your queue"
   },

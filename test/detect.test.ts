@@ -121,6 +121,56 @@ describe("detect", () => {
     assert.equal(detect("https://example.org/videos/a/2026/b/", []).item, null);
   });
 
+  // Every page of media.ccc.de links feeds of the whole site, and a conference one feed per format.
+  const cccLinks = ["podcast.xml", "podcast-archive.xml", "updates.rdf", "news.atom"].map((path) =>
+    rss(`https://media.ccc.de/${path}`),
+  );
+  const cccFeeds = ["", "av1-hq", "mp3", "mp4-hq", "opus", "webm-hq"].map((name) =>
+    rss(name && `https://media.ccc.de/c/39c3/podcast/${name}.xml`),
+  );
+  const cccSource = (acronym: string) => ({
+    kind: "ccc",
+    feedUrl: `https://media.ccc.de/c/${acronym}/podcast/mp4-hq.xml`,
+  });
+
+  test("a conference on media.ccc.de is one source, also before its first talk", () => {
+    for (const path of ["c/39c3", "c/39c3/Security", "b/congress/2025"]) {
+      const { sources, item } = detect(`https://media.ccc.de/${path}`, [...cccFeeds, ...cccLinks]);
+      assert.deepEqual(sources, [cccSource("39c3")], path);
+      assert.equal(item, null, path);
+    }
+    assert.deepEqual(detect("https://media.ccc.de/c/40c3", cccLinks).sources, [cccSource("40c3")]);
+  });
+
+  test("a talk's page on media.ccc.de is an item of its conference", () => {
+    const url = "https://media.ccc.de/v/39c3-atoms-in-space";
+    assert.deepEqual(detect(url, [...cccFeeds, ...cccLinks]), {
+      sources: [cccSource("39c3")],
+      item: { kind: "ccc", url },
+    });
+  });
+
+  // The site swaps pages in place, and the address changes before the <link> elements do.
+  test("the feeds of the page before do not count on media.ccc.de", () => {
+    assert.deepEqual(detect("https://media.ccc.de/", cccFeeds).sources, []);
+    const { sources } = detect("https://media.ccc.de/c/38c3", cccFeeds);
+    assert.deepEqual(sources, [cccSource("38c3")]);
+  });
+
+  // Sikio reads these feeds as podcasts.
+  test("another site's link to an audio feed of media.ccc.de is a feed", () => {
+    const audio = "https://media.ccc.de/c/39c3/podcast/mp3.xml";
+    const { sources } = detect("https://example.org/", [rss(audio), ...cccLinks]);
+    assert.deepEqual(sources, [{ kind: "feed", feedUrl: audio }]);
+  });
+
+  test("other pages of media.ccc.de offer nothing", () => {
+    for (const path of ["", "recent", "b/congress", "c/", "v/", "search?q=linux"]) {
+      const detected = detect(`https://media.ccc.de/${path}`, cccLinks);
+      assert.deepEqual(detected, { sources: [], item: null }, path);
+    }
+  });
+
   test("other YouTube pages are no item", () => {
     for (const url of [
       "https://www.youtube.com/",

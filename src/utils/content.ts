@@ -83,13 +83,23 @@ function documentLinks(document: Pick<Document, "querySelectorAll">): PageLink[]
  * follows the browser's appearance setting, as the toolbar does.
  */
 export function reportScheme(runtime: ContentRuntime, darkScheme: MediaQueryList) {
-  const report = () => {
-    try {
-      runtime.sendMessage({ type: "scheme", dark: darkScheme.matches }).catch(() => {});
-    } catch {
-      // A content script left over from an updated extension has no background to report to.
-    }
-  };
+  const report = () => send(runtime, { type: "scheme", dark: darkScheme.matches });
   report();
   darkScheme.addEventListener("change", report);
+}
+
+/**
+ * Reports each page that Turbolinks swapped in, as on media.ccc.de. The address changes before the
+ * <link> elements do, so what the background read on the navigation may be the previous page's.
+ */
+export function reportSwaps(runtime: ContentRuntime, document: EventTarget) {
+  document.addEventListener("turbolinks:load", () => send(runtime, { type: "swapped" }));
+}
+
+function send(runtime: ContentRuntime, message: BackgroundMessage) {
+  try {
+    runtime.sendMessage(message).catch(() => {});
+  } catch {
+    // A content script left over from an updated extension has no background to report to.
+  }
 }

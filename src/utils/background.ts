@@ -53,13 +53,16 @@ export function startBackground() {
     dropStatus(session, tabId).catch(() => {});
   });
 
-  browser.runtime.onMessage.addListener((message: BackgroundMessage) => {
+  browser.runtime.onMessage.addListener((message: BackgroundMessage, sender) => {
     if (message?.type === "changed") {
       // The kept answers are from before the change, and other tabs may show the same source.
       dropPreviews(session)
         .then(() => browser.tabs.get(message.tabId))
         .then(update)
         .catch(() => {});
+    }
+    if (message?.type === "swapped" && sender.tab?.id !== undefined) {
+      browser.tabs.get(sender.tab.id).then(update).catch(() => {});
     }
     if (message?.type === "scheme" && png) {
       schemes = schemes.then(() => setScheme(message.dark === true)).catch(() => {});

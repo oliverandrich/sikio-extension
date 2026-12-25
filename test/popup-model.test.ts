@@ -44,7 +44,7 @@ test("sources carry their feed, title, kind name and state", () => {
 });
 
 test("every kind of source Sikio names has a text", () => {
-  for (const kind of ["podcast", "youtube", "peertube", "mediathek", "djangotv"]) {
+  for (const kind of ["podcast", "youtube", "peertube", "mediathek", "djangotv", "ccc"]) {
     const [shown] = popupModel({ sources: [source({ kind })] }).sources;
     assert.ok(shown?.kind && shown.kind !== kind, kind);
   }

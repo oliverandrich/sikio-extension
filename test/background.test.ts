@@ -80,6 +80,20 @@ describe("background", () => {
     );
   });
 
+  // The address changes before the page's links do, so the first answer may be the old page's.
+  test("a page swapped in place is read again", async () => {
+    await connect();
+    startBackground();
+    const tabId = await complete("https://media.ccc.de/b/congress");
+    await vi.waitFor(() => assert.ok(iconOf(tabId)));
+    askedLinks.length = 0;
+
+    const sender = { tab: { id: tabId } };
+    await fakeBrowser.runtime.onMessage.trigger({ type: "swapped" }, sender as never, () => {});
+
+    await vi.waitFor(() => assert.deepEqual(askedLinks, [tabId]));
+  });
+
   // The popup changed the library, so the answer from before must not show again.
   test("a change made in the popup drops the kept answers of every tab", async () => {
     startBackground();
