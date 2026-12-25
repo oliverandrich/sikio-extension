@@ -21,7 +21,7 @@ mise run build
 ```
 
 `dist/safari-mv3/`, `dist/firefox-mv3/` and `dist/chrome-mv3/` then hold the
-extension for each browser.
+extension for each browser. `mise run build:app` builds the Safari app; it needs Xcode.
 
 ## Links
 

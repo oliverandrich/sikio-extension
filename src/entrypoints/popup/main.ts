@@ -37,6 +37,8 @@ const host = document.getElementById("host") as HTMLElement;
 const options = document.getElementById("options") as HTMLButtonElement;
 options.append(icon(SlidersHorizontal));
 options.addEventListener("click", () => browser.runtime.openOptionsPage());
+// The body takes only the first focus. Later it would be a tab stop without a function.
+document.body.addEventListener("blur", () => (document.body.tabIndex = -1), { once: true });
 const NOTHING = t("nothingHere");
 const ACTION_LABELS: Record<Action, MessageKey> = { inbox: "inbox", queue: "queue" };
 const META = "text-meta text-muted";

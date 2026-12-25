@@ -1,6 +1,7 @@
 /node_modules/
 /web-ext-artifacts/
 /dist/
+xcuserdata/
 /mise.local.toml
 /.playwright-mcp/
 /.output/

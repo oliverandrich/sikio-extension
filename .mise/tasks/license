@@ -4,11 +4,12 @@
 #
 # A marker states a single file's license after it is copied out of the repository.
 # Every file under these paths is checked. A missing path fails, so the check never covers less.
-# JSON has no comments and PNG no text, so those files carry their license through LICENSE only.
+# JSON, which Xcode's project and text catalogue also are, has no comments, and PNG no text.
+# An Info.plist comes from Xcode's template. Those files carry their license through LICENSE only.
 # Fonts carry the SIL Open Font License in the OFL.txt beside them.
 set -euo pipefail
 
-paths=(src public test scripts .mise/tasks wxt.config.ts vitest.config.ts)
+paths=(src public test scripts safari .mise/tasks wxt.config.ts vitest.config.ts)
 
 for path in "${paths[@]}"; do
   if [ ! -e "$path" ]; then
@@ -29,6 +30,7 @@ while IFS= read -r -d '' file; do
     ;;
   esac
 done < <(find "${paths[@]}" -type f -not -name '*.json' -not -name '*.png' \
+  -not -name '*.xcproj' -not -name '*.xcstrings' -not -name 'Info.plist' -not -path '*/xcuserdata/*' \
   -not -name '*.woff2' -not -name 'OFL.txt' -print0)
 
 if [ "$missing" -gt 0 ]; then

@@ -1,13 +1,32 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { type Browser, browser } from "#imports";
-import { createClient, type LookupResult } from "./api";
-import { dropRejectedToken } from "./connect";
+import { createClient, hostPattern, instanceBase, type LookupResult } from "./api";
+import {
+  ConnectError,
+  type ConnectResult,
+  dropRejectedToken,
+  exchangeRedirect,
+  isRedirect,
+  openSignIn,
+} from "./connect";
+import { hasCode } from "./errors";
 import { feedChecker } from "./feeds";
 import { t } from "./i18n";
 import { dropPreview, dropPreviews, prepare } from "./previews";
 import type { BackgroundMessage } from "./protocol";
-import { darkItem, prefetchItem, readSettings, tokenItem } from "./settings";
+import {
+  connectingItem,
+  connectResultItem,
+  darkItem,
+  exchangingItem,
+  instanceItem,
+  prefetchItem,
+  readSettings,
+  saveConnection,
+  signInTabsItem,
+  tokenItem,
+} from "./settings";
 import { type PageStatus, pageStatus } from "./status";
 import { pageLinks } from "./tabs";
 import { dropStatus, keepStatus, redraw, toolbarState } from "./toolbar";
@@ -30,6 +49,14 @@ export function startBackground() {
   let dark: boolean | Promise<boolean> = png ? darkItem.getValue() : false;
   // Every open tab reports a scheme change at once; the chain redraws only after the first.
   let schemes = Promise.resolve();
+  // Each step of a sign-in reads and writes several values, so the steps run one after another.
+  let signInSteps: Promise<unknown> = Promise.resolve();
+  const inTurn = <T>(step: () => Promise<T>): Promise<T> => {
+    const done = signInSteps.then(step);
+    signInSteps = done.catch(() => {});
+    return done;
+  };
+  inTurn(reportLostExchange).catch(() => {});
 
   // Connecting or disconnecting changes what every open page shows. Turning the prefetch option
   // on prepares the popups of open pages.
@@ -43,12 +70,14 @@ export function startBackground() {
 
   // A full load reports its URL while loading and then completes; only the completion counts.
   // An in-page navigation, as on YouTube, reports a URL on a page that has already completed.
-  browser.tabs.onUpdated.addListener((_tabId, change, tab) => {
+  browser.tabs.onUpdated.addListener((tabId, change, tab) => {
+    if (change.url) finishSignIn(tabId, change.url).catch(() => {});
     if (change.status === "complete" || (change.url && tab.status === "complete")) update(tab);
   });
 
   browser.tabs.onRemoved.addListener((tabId) => {
     generations.delete(tabId);
+    inTurn(() => cancelSignIn(tabId)).catch(() => {});
     dropPreview(session, tabId).catch(() => {});
     dropStatus(session, tabId).catch(() => {});
   });
@@ -64,10 +93,100 @@ export function startBackground() {
     if (message?.type === "swapped" && sender.tab?.id !== undefined) {
       browser.tabs.get(sender.tab.id).then(update).catch(() => {});
     }
+    if (message?.type === "connect") {
+      inTurn(() => signIn(message, sender.tab?.id)).catch(() => {});
+    }
     if (message?.type === "scheme" && png) {
       schemes = schemes.then(() => setScheme(message.dark === true)).catch(() => {});
     }
   });
+
+  // The background connects, not the options page: iOS suspends that page while the sign-in tab
+  // or another app covers it.
+  async function signIn({ instance, client }: { instance: string; client: string }, opener?: number) {
+    // Only one sign-in waits at a time, so the tab of an earlier one closes.
+    const waiting = await signInTabsItem.getValue();
+    await Promise.all([dropSignIn(), connectResultItem.removeValue()]);
+    if (waiting) await browser.tabs.remove(waiting.tab).catch(() => {});
+
+    try {
+      const opened = await openSignIn({ instance, tabs: browser.tabs, client });
+      await connectingItem.setValue(opened.signIn);
+      await signInTabsItem.setValue({ tab: opened.tabId, opener });
+    } catch (error) {
+      await connectResultItem.setValue(failed(error));
+    }
+  }
+
+  async function finishSignIn(tabId: number, url: string) {
+    const claimed = await inTurn(() => claimSignIn(url));
+    if (!claimed) return;
+    const { pending, opener } = claimed;
+    await browser.tabs.remove(tabId).catch(() => {});
+
+    const { instance, client } = pending;
+    let result: ConnectResult;
+    try {
+      const token = await exchangeRedirect(pending, url);
+      const previous = await instanceItem.getValue();
+      await saveConnection(instance, token, client);
+      result = { previous: previous === instance ? null : previous };
+      if (result.previous) await dropAccess(result.previous, instance);
+    } catch (error) {
+      result = failed(error);
+    }
+    await Promise.all([exchangingItem.removeValue(), connectResultItem.setValue(result)]);
+    // The options page may be closed by now, or have another id.
+    await activate(opener).catch(() => browser.runtime.openOptionsPage());
+  }
+
+  // Removes the sign-in that `url` answers, so closing its tab does not cancel, and a browser that
+  // reports the address twice exchanges the code once.
+  async function claimSignIn(url: string) {
+    const pending = await connectingItem.getValue();
+    if (!pending || !isRedirect(pending, url)) return null;
+    const opener = (await signInTabsItem.getValue())?.opener;
+    await Promise.all([dropSignIn(), exchangingItem.setValue(true)]);
+    return { pending, opener };
+  }
+
+  async function cancelSignIn(tabId: number) {
+    const waiting = await signInTabsItem.getValue();
+    if (waiting?.tab !== tabId) return;
+    await dropSignIn();
+    await connectResultItem.setValue(failed(new ConnectError("cancelled")));
+    await activate(waiting.opener);
+  }
+
+  // The browser stopped the last background during an exchange. Sikio accepts a code once.
+  async function reportLostExchange() {
+    if (!(await exchangingItem.getValue())) return;
+    await Promise.all([exchangingItem.removeValue(), connectResultItem.setValue(failed(null))]);
+  }
+
+  const dropSignIn = () =>
+    Promise.all([connectingItem.removeValue(), signInTabsItem.removeValue()]);
+
+  // A closed sign-in tab leaves another tab in front, not necessarily the options page.
+  async function activate(opener: number | undefined) {
+    if (opener === undefined) throw new Error("no options page known");
+    await browser.tabs.update(opener, { active: true });
+  }
+
+  // The previous instance's access goes, unless both share a host pattern. Its connection stays
+  // listed in that Sikio.
+  async function dropAccess(previous: string, instance: string) {
+    const old = hostPattern(instanceBase(previous));
+    if (old === hostPattern(instanceBase(instance))) return;
+    await browser.permissions.remove({ origins: [old] }).catch(() => {});
+  }
+
+  // Storage keeps an error's fields but not its class.
+  function failed(error: unknown): ConnectResult {
+    if (!hasCode(error)) return { error: { code: "general" } };
+    const { code, retryAfter } = error;
+    return { error: retryAfter ? { code, retryAfter } : { code } };
+  }
 
   async function setScheme(next: boolean) {
     if (next === (await dark)) return;

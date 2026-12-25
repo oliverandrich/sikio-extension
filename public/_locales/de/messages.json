@@ -182,9 +182,6 @@
   "cancelled": {
     "message": "Der Anmelde-Tab wurde vor dem Verbinden geschlossen."
   },
-  "stateMismatch": {
-    "message": "Die Anmeldung passte nicht zu dieser Anfrage. Verbinde dich neu."
-  },
   "rateLimited": {
     "message": "Zu viele Anfragen an Sikio."
   },
