@@ -4,7 +4,7 @@ A browser extension for [Sikio](https://github.com/oliverandrich/sikio). It show
 open page offers a podcast, channel, episode or video and whether Sikio already has it. It
 subscribes to the source or adds the item to the inbox or the queue.
 
-It runs in Firefox and Chrome.
+It is built for Safari, Firefox and Chrome.
 
 ## Status
 
@@ -20,7 +20,8 @@ mise install
 mise run build
 ```
 
-`.output/firefox-mv3/` and `.output/chrome-mv3/` then hold the extension for each browser.
+`dist/safari-mv3/`, `dist/firefox-mv3/` and `dist/chrome-mv3/` then hold the
+extension for each browser.
 
 ## Links
 

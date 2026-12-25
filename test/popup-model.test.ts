@@ -25,6 +25,7 @@ test("sources carry their feed, title, kind name and state", () => {
     {
       feedUrl: "https://e.org/feed",
       title: "Show",
+      podcast: true,
       kind: "Podcast",
       picture: "/api/v1/pictures/a",
       subscribed: false,
@@ -32,6 +33,7 @@ test("sources carry their feed, title, kind name and state", () => {
     {
       feedUrl: "https://e.org/feed",
       title: "Show",
+      podcast: false,
       kind: "YouTube channel",
       picture: "/api/v1/pictures/a",
       subscribed: true,
@@ -39,6 +41,13 @@ test("sources carry their feed, title, kind name and state", () => {
   ]);
   assert.equal(model.item, null);
   assert.equal(model.empty, false);
+});
+
+test("every kind of source Sikio names has a text", () => {
+  for (const kind of ["podcast", "youtube", "peertube", "mediathek", "djangotv", "ccc"]) {
+    const [shown] = popupModel({ sources: [source({ kind })] }).sources;
+    assert.ok(shown?.kind && shown.kind !== kind, kind);
+  }
 });
 
 test("a source without a title shows its feed address", () => {

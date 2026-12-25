@@ -6,6 +6,8 @@ import { manifest } from "./src/manifest";
 
 export default defineConfig({
   srcDir: "src",
+  // Safari's file dialog hides WXT's default folder, .output.
+  outDir: "dist",
   // Modules import what they use, so every name has a visible source.
   imports: false,
   // WXT builds MV2 for Firefox by default. The extension uses MV3 everywhere.

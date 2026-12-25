@@ -23,13 +23,18 @@ description = "Start Chrome with the extension loaded and reload it on changes"
 depends = ["setup"]
 run = "wxt"
 
+[tasks."build:safari"]
+description = "Build the extension for Safari into dist/safari-mv3/"
+depends = ["setup"]
+run = "wxt build -b safari"
+
 [tasks.check]
 description = "Check secrets in the history, license markers, types, the tests and Firefox's build"
 depends = ["setup", "license", "typecheck", "test"]
 run = [
   "gitleaks git --redact --no-banner",
   "wxt build -b firefox",
-  "web-ext lint --source-dir .output/firefox-mv3 --warnings-as-errors",
+  "web-ext lint --source-dir dist/firefox-mv3 --warnings-as-errors",
 ]
 
 [tasks.test]
@@ -43,15 +48,15 @@ depends = ["setup"]
 run = ["wxt prepare", "tsc --noEmit"]
 
 [tasks.build]
-description = "Build the extension for Chrome and Firefox into .output/"
+description = "Build the extension for Safari, Chrome and Firefox into dist/"
 depends = ["setup"]
-run = ["wxt build", "wxt build -b firefox"]
+run = ["wxt build -b safari", "wxt build", "wxt build -b firefox"]
 
 [tasks.zip]
 description = "Pack the extension for the stores, with Firefox's sources for review"
 depends = ["setup"]
-run = ["wxt zip", "wxt zip -b firefox"]
+run = ["wxt zip -b safari", "wxt zip", "wxt zip -b firefox"]
 
 [tasks.icons]
-description = "Render the PNG toolbar icons for Chrome from the SVGs"
+description = "Render the PNG toolbar icons for Safari and Chrome from the SVGs"
 run = "node scripts/icons.ts"

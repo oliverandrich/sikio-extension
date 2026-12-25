@@ -3,6 +3,7 @@
 // The toolbar button's icon and title for a page status. Each tab's status is kept in
 // storage.session, so a scheme change redraws the icons without looking the pages up again.
 
+import type { MessageKey } from "./i18n";
 import type { PageStatus } from "./status";
 import type { StorageArea } from "./storage-area";
 
@@ -13,21 +14,21 @@ const IN = "sikio-in";
 /** The sizes of the PNG toolbar icons that scripts/icons.mjs renders. */
 export const TOOLBAR_SIZES = [16, 32, 48, 128];
 
-const TOOLBAR: Record<PageStatus, { title: string; icon: string }> = {
-  none: { title: "Nothing to add to Sikio here", icon: OFF },
-  available: { title: "Add to Sikio", icon: ON },
-  subscribed: { title: "You subscribe to this in Sikio", icon: IN },
-  in_library: { title: "This is in your Sikio library", icon: IN },
+const TOOLBAR: Record<PageStatus, { title: MessageKey; icon: string }> = {
+  none: { title: "toolbarNone", icon: OFF },
+  available: { title: "toolbarAvailable", icon: ON },
+  subscribed: { title: "toolbarSubscribed", icon: IN },
+  in_library: { title: "toolbarInLibrary", icon: IN },
 };
 
 /**
- * Returns the toolbar button's icon and title for a page status. The icon is an SVG path, or with
+ * Returns the toolbar button's icon and its title's message key for a page status. The icon is an SVG path, or with
  * `png` a map from size to path in the `dark` or light scheme's set.
  */
 export function toolbarState(
   status: PageStatus,
   { png = false, dark = false }: { png?: boolean; dark?: boolean } = {},
-): { title: string; icon: string | Record<number, string> } {
+): { title: MessageKey; icon: string | Record<number, string> } {
   const { title, icon } = TOOLBAR[status] ?? TOOLBAR.none;
   if (!png) return { title, icon: `icons/${icon}.svg` };
 

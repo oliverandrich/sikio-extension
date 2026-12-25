@@ -4,7 +4,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Sikio options</title>
+    <title data-i18n="optionsTitle">Sikio</title>
     <meta name="manifest.open_in_tab" content="true" />
     <script type="module" src="./main.ts"></script>
   </head>
@@ -12,15 +12,13 @@
     <main class="mx-auto max-w-2xl px-4 py-10">
       <div class="flex items-baseline gap-3">
         <h1 class="wordmark text-[30px]">sikio</h1>
-        <span class="text-label text-muted">for your browser</span>
+        <span class="text-label text-muted" data-i18n="forYourBrowser"></span>
       </div>
-      <p class="mt-2 max-w-md text-muted">
-        Subscribe to a page's podcast or channel and add its episode or video to your library.
-      </p>
+      <p class="mt-2 max-w-md text-muted" data-i18n="optionsIntro"></p>
 
       <div class="mt-8 flex flex-col gap-5">
         <section class="card">
-          <h2 class="border-b border-line px-5 py-3 text-label font-semibold">Connection</h2>
+          <h2 class="border-b border-line px-5 py-3 text-label font-semibold" data-i18n="connection"></h2>
           <div class="flex flex-col gap-4 px-5 py-4">
             <div id="connected" class="flex flex-wrap items-center gap-3" hidden>
               <span id="connected-icon"
@@ -30,45 +28,33 @@
                 <div id="connected-client" class="text-meta text-muted empty:hidden"></div>
               </div>
               <a id="open-instance" target="_blank" rel="noopener"
-                class="inline-flex items-center gap-1 text-label font-semibold hover:underline">Open</a>
-              <button id="disconnect" type="button" class="btn-secondary px-4 py-2">
-                Disconnect
-              </button>
+                class="inline-flex items-center gap-1 text-label font-semibold hover:underline" data-i18n="open"></a>
+              <button id="disconnect" type="button" class="btn-secondary px-4 py-2" data-i18n="disconnect"></button>
               <p class="basis-full text-meta text-muted">
-                Disconnecting forgets the token in this browser. Sikio lists the connection under
-                Settings → Browser extensions until you remove it there.
-                <button id="change" type="button" class="font-semibold text-ink hover:underline">
-                  Connect another Sikio
-                </button>
+                <span data-i18n="disconnectHint"></span>
+                <button id="change" type="button" class="font-semibold text-ink hover:underline" data-i18n="connectAnother"></button>
               </p>
             </div>
 
             <form id="connect-form">
-              <label for="instance" class="block text-label">Address of your Sikio</label>
+              <label for="instance" class="block text-label" data-i18n="instanceLabel"></label>
               <div class="mt-1 flex gap-2">
                 <input id="instance" name="instance" type="url" placeholder="https://sikio.example.org"
                   autocomplete="url" required
                   class="min-w-0 flex-1 rounded-control border border-edge bg-surface px-3 py-2" />
-                <button id="connect" type="submit" class="btn-primary px-4 py-2">
-                  Connect
-                </button>
+                <button id="connect" type="submit" class="btn-primary px-4 py-2" data-i18n="connect"></button>
               </div>
-              <p class="mt-2 text-meta text-muted">
-                Sikio opens in a new tab, where you sign in and confirm.
-              </p>
+              <p class="mt-2 text-meta text-muted" data-i18n="connectHint"></p>
             </form>
           </div>
         </section>
 
         <section class="card">
-          <h2 class="border-b border-line px-5 py-3 text-label font-semibold">Lookup</h2>
+          <h2 class="border-b border-line px-5 py-3 text-label font-semibold" data-i18n="lookup"></h2>
           <label class="flex cursor-pointer items-start gap-4 px-5 py-4">
             <span class="flex-1">
-              <span class="block font-medium">Look up pages in the background</span>
-              <span class="mt-0.5 block text-label text-muted">
-                The popup then opens with its content at once. Sikio reads every page with a
-                podcast, channel, episode or video that you open, not only the ones you click.
-              </span>
+              <span class="block font-medium" data-i18n="prefetch"></span>
+              <span class="mt-0.5 block text-label text-muted" data-i18n="prefetchHint"></span>
             </span>
             <!-- A switch: the checkbox stays in the page for keyboards and screen readers. -->
             <input id="prefetch" type="checkbox" role="switch" class="peer sr-only" />
@@ -78,18 +64,10 @@
         </section>
 
         <section id="pages" class="card" hidden>
-          <h2 class="border-b border-line px-5 py-3 text-label font-semibold">Website access</h2>
+          <h2 class="border-b border-line px-5 py-3 text-label font-semibold" data-i18n="websiteAccess"></h2>
           <div class="px-5 py-4">
-            <p class="text-label text-muted">
-              To show what a page offers, the extension reads the feed links of every page you open
-              and fetches a linked feed without cookies to tell a podcast from a news feed. Sikio
-              learns the feed addresses of a page with a podcast or channel, to show whether you
-              subscribe. It learns a page itself only when you open a video or episode, or add and
-              subscribe, unless you turn on the lookup in the background.
-            </p>
-            <button id="allow-pages" type="button" class="btn-primary mt-3 px-4 py-2">
-              Allow on all websites
-            </button>
+            <p class="text-label text-muted" data-i18n="websiteAccessHint"></p>
+            <button id="allow-pages" type="button" class="btn-primary mt-3 px-4 py-2" data-i18n="allowAll"></button>
           </div>
         </section>
       </div>

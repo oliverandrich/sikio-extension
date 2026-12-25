@@ -2,7 +2,8 @@
 
 /** The part of a `browser.storage` area the modules use, so tests can pass a fake. */
 export interface StorageArea {
-  get(keys: string | string[]): Promise<Record<string, unknown>>;
+  /** `null` returns every value. */
+  get(keys: string | string[] | null): Promise<Record<string, unknown>>;
   set(items: Record<string, unknown>): Promise<void>;
   remove(keys: string | string[]): Promise<void>;
 }

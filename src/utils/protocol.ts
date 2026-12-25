@@ -10,4 +10,6 @@ export type BackgroundMessage =
   // The popup added or subscribed in a tab, so its state changed.
   | { type: "changed"; tabId: number }
   // A content script reports the colour scheme.
-  | { type: "scheme"; dark: boolean };
+  | { type: "scheme"; dark: boolean }
+  // A content script reports a page that the site swapped in without a load.
+  | { type: "swapped" };

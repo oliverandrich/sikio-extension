@@ -17,15 +17,17 @@ tests and docs.
 
 ## Architecture
 
-- WXT builds the extension from `src/` for Firefox and Chrome, both as MV3. `src/entrypoints/`
+- WXT builds the extension from `src/` for Safari, Firefox and Chrome, all as MV3. `src/entrypoints/`
   holds what the browser loads. `src/manifest.ts` adds the manifest keys WXT does not derive.
 - Modules import what they use from `#imports`; auto-imports are off.
 - Code tells the browsers apart by `import.meta.env.BROWSER`. Vitest passes `FIREFOX` as a
   string, so `!import.meta.env.FIREFOX` is always false there.
-- Firefox shows SVG icons, which follow the colour scheme. Chrome shows only PNG icons.
+- Firefox shows SVG icons, which follow the colour scheme. Safari and Chrome get PNG icons.
   `mise run icons` renders a light and a dark set from the SVGs into `public/icons/`. Rerun it
   after changing an SVG and commit the PNGs. The content script reports the colour scheme, and
   the background picks the set.
+- Texts live in `public/_locales/`, in English and German. `t()` from `src/utils/i18n.ts` returns
+  one; HTML names it in `data-i18n`. Add each text to both catalogues, with Sikio's German terms.
 - `src/utils/settings.ts` defines the values in `storage.local` as WXT storage items.
 - Logic lives in `src/utils/`. Modules take `browser.*` areas or `fetch` as arguments where tests
   pass fakes. `src/utils/background.ts` uses `browser` directly; its tests run on WXT's
@@ -38,8 +40,12 @@ tests and docs.
   cookies to tell a podcast from a news feed. A feed on another host needs https and a host
   name that is no local or private address literal. Only feeds with something to play and
   YouTube channel ids go to `subscriptions/match`. News and blog feeds never go to Sikio.
+  On YouTube, the content script reads a channel's page for its feed after an in-page navigation,
+  since the document keeps the feed link of the channel it was loaded for.
   The prefetch option, off by default, sends `lookup` for every page with a source or item.
   The answer is kept per tab in `storage.session` for the popup.
+  media.ccc.de swaps its pages through Turbolinks. The content script reports each swap, and the
+  background then reads the page's links again.
 - The token lives in `storage.local` and goes to the configured instance only.
 - The manifest declares `browsingActivity` under `data_collection_permissions`, since page URLs
   go to Sikio. Firefox reads that key from 140 on desktop and 142 on Android, so these are the

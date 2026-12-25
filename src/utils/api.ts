@@ -62,6 +62,11 @@ export interface LookupResult {
   item?: LookupItem | null;
 }
 
+/** Whether a lookup found nothing to add. Sikio also answers so for a page it could not read. */
+export function isEmpty({ sources = [], item = null }: LookupResult): boolean {
+  return sources.length === 0 && !item;
+}
+
 export interface MatchResult {
   feed_urls: string[];
   channel_ids: string[];

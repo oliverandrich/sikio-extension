@@ -17,3 +17,8 @@ export function hasCode(error: unknown): error is CodedError {
     typeof (error as { code?: unknown }).code === "string"
   );
 }
+
+/** Whether `error` is Sikio's 401: the account disconnected the extension. */
+export function tokenRejected(error: unknown): boolean {
+  return hasCode(error) && error.code === "invalid_token";
+}

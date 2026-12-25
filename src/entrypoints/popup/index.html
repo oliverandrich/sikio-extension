@@ -7,13 +7,14 @@
     <title>Sikio</title>
     <script type="module" src="./main.ts"></script>
   </head>
-  <!-- Narrow beside the toolbar; Firefox for Android opens the popup full screen. -->
-  <body class="w-[22rem] bg-ground text-ink antialiased max-[30rem]:w-auto">
+  <!-- A fixed width beside the toolbar, since Safari sizes the popup by its content. Phones open
+       the popup as wide as the screen. -->
+  <body class="w-[22rem] bg-ground text-ink antialiased pointer-coarse:w-auto">
     <header class="flex items-center justify-between gap-3 px-4 py-3">
       <span class="wordmark text-[20px]">sikio</span>
       <div class="flex min-w-0 items-center gap-1">
         <span id="host" class="truncate text-meta text-muted"></span>
-        <button id="options" type="button" title="Options" aria-label="Options"
+        <button id="options" type="button" data-i18n-label="options"
           class="flex size-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-selection hover:text-ink"></button>
       </div>
     </header>

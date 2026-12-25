@@ -1,0 +1,200 @@
+{
+  "language": {
+    "message": "de"
+  },
+  "description": {
+    "message": "Abonniere den Podcast oder Kanal der Seite in Sikio oder füge ihre Folge oder ihr Video hinzu."
+  },
+  "toolbarNone": {
+    "message": "Hier gibt es nichts für Sikio"
+  },
+  "toolbarAvailable": {
+    "message": "Zu Sikio hinzufügen"
+  },
+  "toolbarSubscribed": {
+    "message": "In Sikio abonniert"
+  },
+  "toolbarInLibrary": {
+    "message": "In deiner Sikio-Bibliothek"
+  },
+  "options": {
+    "message": "Einstellungen"
+  },
+  "openOptions": {
+    "message": "Einstellungen öffnen"
+  },
+  "connectFirst": {
+    "message": "Verbinde diesen Browser zuerst mit deinem Sikio."
+  },
+  "nothingHere": {
+    "message": "Auf dieser Seite gibt es nichts hinzuzufügen."
+  },
+  "looking": {
+    "message": "Suche …"
+  },
+  "sourcesHere": {
+    "message": "Quellen auf dieser Seite"
+  },
+  "subscribe": {
+    "message": "Abonnieren"
+  },
+  "subscribed": {
+    "message": "Abonniert"
+  },
+  "inbox": {
+    "message": "Inbox"
+  },
+  "queue": {
+    "message": "Queue"
+  },
+  "kindPodcast": {
+    "message": "Podcast"
+  },
+  "kindYoutube": {
+    "message": "YouTube-Kanal"
+  },
+  "kindPeertube": {
+    "message": "PeerTube-Kanal"
+  },
+  "kindMediathek": {
+    "message": "Mediathek-Serie"
+  },
+  "kindDjangotv": {
+    "message": "DjangoTV-Kanal"
+  },
+  "kindCcc": {
+    "message": "media.ccc.de-Konferenz"
+  },
+  "placeQueue": {
+    "message": "In deiner Queue"
+  },
+  "placeInbox": {
+    "message": "In deiner Inbox"
+  },
+  "placeHeard": {
+    "message": "Gehört"
+  },
+  "placeAll": {
+    "message": "In deiner Bibliothek"
+  },
+  "optionsTitle": {
+    "message": "Sikio-Einstellungen"
+  },
+  "forYourBrowser": {
+    "message": "für deinen Browser"
+  },
+  "optionsIntro": {
+    "message": "Abonniere den Podcast oder Kanal einer Seite und füge ihre Folge oder ihr Video deiner Bibliothek hinzu."
+  },
+  "connection": {
+    "message": "Verbindung"
+  },
+  "open": {
+    "message": "Öffnen"
+  },
+  "connect": {
+    "message": "Verbinden"
+  },
+  "disconnect": {
+    "message": "Trennen"
+  },
+  "disconnectHint": {
+    "message": "Beim Trennen vergisst dieser Browser das Token. Sikio führt die Verbindung unter Einstellungen → Browser-Erweiterungen, bis du sie dort entfernst."
+  },
+  "connectAnother": {
+    "message": "Ein anderes Sikio verbinden"
+  },
+  "instanceLabel": {
+    "message": "Adresse deines Sikio"
+  },
+  "connectHint": {
+    "message": "Sikio öffnet sich in einem neuen Tab, in dem du dich anmeldest und bestätigst."
+  },
+  "lookup": {
+    "message": "Suche"
+  },
+  "prefetch": {
+    "message": "Seiten im Hintergrund nachschlagen"
+  },
+  "prefetchHint": {
+    "message": "Das Popup zeigt seinen Inhalt dann sofort. Sikio liest jede Seite mit einem Podcast, Kanal, einer Folge oder einem Video, die du öffnest, nicht nur die angeklickten."
+  },
+  "websiteAccess": {
+    "message": "Zugriff auf Websites"
+  },
+  "websiteAccessHint": {
+    "message": "Um zu zeigen, was eine Seite bietet, liest die Erweiterung die Feed-Links jeder Seite, die du öffnest. Einen verlinkten Feed ruft sie ohne Cookies ab, um einen Podcast von einem Nachrichten-Feed zu unterscheiden. Sikio erfährt die Feed-Adressen einer Seite mit Podcast oder Kanal, um zu zeigen, ob du sie abonniert hast. Die Seite selbst erfährt es nur, wenn du ein Video oder eine Folge öffnest oder etwas hinzufügst oder abonnierst, außer du schaltest das Nachschlagen im Hintergrund ein."
+  },
+  "allowAll": {
+    "message": "Auf allen Websites erlauben"
+  },
+  "connectedAs": {
+    "message": "Verbunden als $1"
+  },
+  "clientLabel": {
+    "message": "$1 auf $2"
+  },
+  "needsAccess": {
+    "message": "Sikio braucht Zugriff auf seine eigene Adresse, um hinzuzufügen und zu abonnieren."
+  },
+  "waiting": {
+    "message": "Warte auf den Anmelde-Tab …"
+  },
+  "connected": {
+    "message": "Verbunden."
+  },
+  "connectedPrevious": {
+    "message": "Verbunden. $1 führt diesen Browser noch unter Einstellungen → Browser-Erweiterungen."
+  },
+  "disconnected": {
+    "message": "Getrennt."
+  },
+  "accessRemoved": {
+    "message": "Der Zugriff auf dein Sikio wurde im Browser entfernt. Verbinde dich neu."
+  },
+  "invalidInstance": {
+    "message": "Gib die https-Adresse deines Sikio ein, zum Beispiel https://sikio.example.org."
+  },
+  "unreachable": {
+    "message": "Sikio ist nicht erreichbar. Prüfe die Adresse und deine Verbindung."
+  },
+  "timeout": {
+    "message": "Sikio hat nicht rechtzeitig geantwortet. Versuche es erneut."
+  },
+  "invalidToken": {
+    "message": "Dieser Browser ist nicht mehr verbunden. Verbinde ihn in den Einstellungen neu."
+  },
+  "platformOff": {
+    "message": "Diese Plattform wurde in Sikio abgeschaltet."
+  },
+  "notFound": {
+    "message": "Sikio hat auf dieser Seite nichts zum Hinzufügen gefunden."
+  },
+  "invalidGrant": {
+    "message": "Die Anmeldung ist abgelaufen. Verbinde dich neu."
+  },
+  "accessDenied": {
+    "message": "Die Verbindung wurde in Sikio abgelehnt."
+  },
+  "invalidRequest": {
+    "message": "Sikio hat die Anfrage dieses Browsers abgelehnt."
+  },
+  "cancelled": {
+    "message": "Der Anmelde-Tab wurde vor dem Verbinden geschlossen."
+  },
+  "stateMismatch": {
+    "message": "Die Anmeldung passte nicht zu dieser Anfrage. Verbinde dich neu."
+  },
+  "rateLimited": {
+    "message": "Zu viele Anfragen an Sikio."
+  },
+  "rateLimitedWait": {
+    "message": "Zu viele Anfragen an Sikio. Warte $1 Sekunden."
+  },
+  "general": {
+    "message": "In Sikio ist etwas schiefgegangen. Versuche es später erneut."
+  },
+  "reloadPage": {
+    "message": "Lade diese Seite neu, damit Sikio sie lesen kann. Hilft das nicht, erlaube in den Einstellungen des Browsers den Zugriff auf die Website."
+  }
+}

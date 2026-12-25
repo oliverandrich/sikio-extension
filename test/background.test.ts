@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, type MockInstance, test, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { startBackground } from "@/utils/background";
+import { t } from "@/utils/i18n";
 import { darkItem, instanceItem, tokenItem } from "@/utils/settings";
 import { toolbarState } from "@/utils/toolbar";
 import { type FakeResponse, fakeFetch } from "./fakes";
@@ -61,9 +62,67 @@ describe("background", () => {
     const tabId = await complete(VIDEO);
 
     await vi.waitFor(async () =>
-      assert.equal(await fakeBrowser.action.getTitle({ tabId }), toolbarState("in_library").title),
+      assert.equal(await fakeBrowser.action.getTitle({ tabId }), t(toolbarState("in_library").title)),
     );
     assert.deepEqual(iconOf(tabId)?.path, toolbarState("in_library", { png: true }).icon);
+  });
+
+  // A tab opened before the extension was reloaded has no content script. Safari then answers
+  // with undefined.
+  test("a video in a tab without a content script still shows its place", async () => {
+    await connect({ body: { sources: [], item: { title: "V", place: "queue" } } });
+    vi.mocked(fakeBrowser.tabs.sendMessage).mockResolvedValue(undefined);
+    startBackground();
+    const tabId = await complete(VIDEO);
+
+    await vi.waitFor(async () =>
+      assert.equal(await fakeBrowser.action.getTitle({ tabId }), t(toolbarState("in_library").title)),
+    );
+  });
+
+  // The address changes before the page's links do, so the first answer may be the old page's.
+  test("a page swapped in place is read again", async () => {
+    await connect();
+    startBackground();
+    const tabId = await complete("https://media.ccc.de/b/congress");
+    await vi.waitFor(() => assert.ok(iconOf(tabId)));
+    askedLinks.length = 0;
+
+    const sender = { tab: { id: tabId } };
+    await fakeBrowser.runtime.onMessage.trigger({ type: "swapped" }, sender as never, () => {});
+
+    await vi.waitFor(() => assert.deepEqual(askedLinks, [tabId]));
+  });
+
+  // The popup changed the library, so the answer from before must not show again.
+  test("a change made in the popup drops the kept answers of every tab", async () => {
+    startBackground();
+    const tabId = await complete(VIDEO);
+    await fakeBrowser.storage.session.set({
+      [`preview:${tabId}`]: { url: VIDEO },
+      "preview:99": { url: VIDEO },
+    });
+
+    await fakeBrowser.runtime.sendMessage({ type: "changed", tabId });
+
+    await vi.waitFor(async () => {
+      const kept = Object.keys(await fakeBrowser.storage.session.get(null));
+      assert.deepEqual(kept.filter((name) => name.startsWith("preview:")), []);
+    });
+  });
+
+  // Another account has other subscriptions, so no popup may show the previous one's.
+  test("a new connection drops every kept answer", async () => {
+    startBackground();
+    await fakeBrowser.storage.session.set({ "preview:1": { url: VIDEO }, "feed:x": 1 });
+
+    await tokenItem.setValue("other");
+
+    await vi.waitFor(async () => {
+      const kept = await fakeBrowser.storage.session.get(null);
+      assert.ok(!("preview:1" in kept));
+      assert.ok("feed:x" in kept);
+    });
   });
 
   // A 401 means the account disconnected the extension in Sikio.

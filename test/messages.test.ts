@@ -7,9 +7,12 @@ import { ConnectError } from "@/utils/connect";
 import { clientLabel, errorMessage } from "@/utils/messages";
 
 test("the client label names the browser and the platform", () => {
-  assert.equal(clientLabel({ name: "Firefox" }, { os: "mac" }), "Firefox on mac");
-  assert.equal(clientLabel(undefined, { os: "linux" }), "Browser on linux");
+  assert.equal(clientLabel({ name: "Firefox" }, { os: "mac" }), "Firefox on macOS");
+  assert.equal(clientLabel(undefined, { os: "linux" }), "Browser on Linux");
   assert.equal(clientLabel(undefined, undefined), "Browser");
+  assert.equal(clientLabel(undefined, { os: "mac" }, "safari"), "Safari on macOS");
+  assert.equal(clientLabel(undefined, { os: "ios" }, "safari"), "Safari on iOS");
+  assert.equal(clientLabel(undefined, { os: "mac" }, "chrome"), "Browser on macOS");
 });
 
 test("every known failure has its own message", () => {

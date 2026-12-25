@@ -4,7 +4,7 @@
 // docs/authentication.md.
 
 import { createClient, instanceBase } from "./api";
-import { hasCode } from "./errors";
+import { tokenRejected } from "./errors";
 import { challenge, verifier } from "./pkce";
 import type { StorageArea } from "./storage-area";
 
@@ -115,7 +115,7 @@ export async function dropRejectedToken(
   token: string,
   error: unknown,
 ): Promise<void> {
-  if (!hasCode(error) || error.code !== "invalid_token") return;
+  if (!tokenRejected(error)) return;
   const current = await storage.get("token");
   if (current.token === token) await storage.remove("token");
 }

@@ -4,7 +4,8 @@ import { type Browser, browser } from "#imports";
 import { createClient, type LookupResult } from "./api";
 import { dropRejectedToken } from "./connect";
 import { feedChecker } from "./feeds";
-import { dropPreview, prepare } from "./previews";
+import { t } from "./i18n";
+import { dropPreview, dropPreviews, prepare } from "./previews";
 import type { BackgroundMessage } from "./protocol";
 import { darkItem, prefetchItem, readSettings, tokenItem } from "./settings";
 import { type PageStatus, pageStatus } from "./status";
@@ -32,7 +33,10 @@ export function startBackground() {
 
   // Connecting or disconnecting changes what every open page shows. Turning the prefetch option
   // on prepares the popups of open pages.
-  tokenItem.watch(() => updateAll());
+  tokenItem.watch(async () => {
+    await dropPreviews(session).catch(() => {});
+    await updateAll();
+  });
   prefetchItem.watch((on) => {
     if (on) updateAll();
   });
@@ -49,8 +53,17 @@ export function startBackground() {
     dropStatus(session, tabId).catch(() => {});
   });
 
-  browser.runtime.onMessage.addListener((message: BackgroundMessage) => {
-    if (message?.type === "changed") browser.tabs.get(message.tabId).then(update, () => {});
+  browser.runtime.onMessage.addListener((message: BackgroundMessage, sender) => {
+    if (message?.type === "changed") {
+      // The kept answers are from before the change, and other tabs may show the same source.
+      dropPreviews(session)
+        .then(() => browser.tabs.get(message.tabId))
+        .then(update)
+        .catch(() => {});
+    }
+    if (message?.type === "swapped" && sender.tab?.id !== undefined) {
+      browser.tabs.get(sender.tab.id).then(update).catch(() => {});
+    }
     if (message?.type === "scheme" && png) {
       schemes = schemes.then(() => setScheme(message.dark === true)).catch(() => {});
     }
@@ -96,7 +109,7 @@ export function startBackground() {
       return;
     }
 
-    const links = await pageLinks(tabId);
+    const links = (await pageLinks(tabId)) ?? [];
     const api = createClient(instance, { token });
     const rejected = async (error: unknown): Promise<never> => {
       await dropRejectedToken(local, token, error);
@@ -126,7 +139,7 @@ export function startBackground() {
     const shown = toolbarState(status, { png, dark: await dark });
     await Promise.all([
       browser.action.setIcon({ tabId, path: shown.icon }),
-      browser.action.setTitle({ tabId, title: shown.title }),
+      browser.action.setTitle({ tabId, title: t(shown.title) }),
       png && keepStatus(session, tabId, status),
     ]);
   }
