@@ -11,6 +11,9 @@ const VIDEO_ID = /^[\w-]{11}$/;
 const PEERTUBE_ID =
   /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[1-9A-HJ-NP-Za-km-z]{22})$/i;
 const DJANGOTV_VIDEO = /^\/videos\/[^/]+\/\d{4}\/[^/]+\/?$/;
+const PYVIDEO_HOSTS = new Set(["pyvideo.org", "www.pyvideo.org"]);
+// A video lies below its event. The other folders hold lists and texts.
+const PYVIDEO_VIDEO = /^\/(?!(?:events|speaker|pages)\/)[^/]+\/[^/]+\.html$/;
 const CCC_HOST = "media.ccc.de";
 // A conference has one feed per format. Sikio reads the MP4 one for each of the video formats.
 const CCC_VIDEO_FEED = /^\/c\/([^/]+)\/podcast\/(?:mp4|webm|av1)[^/]*\.xml$/;
@@ -52,7 +55,7 @@ export type Source =
   | { kind: "apple"; pageUrl: string };
 
 export interface Item {
-  kind: "youtube" | "peertube" | "podcast" | "djangotv" | "ccc";
+  kind: "youtube" | "peertube" | "podcast" | "djangotv" | "pyvideo" | "ccc";
   url: string;
 }
 
@@ -140,6 +143,10 @@ function fromAddress(page: URL): Detected {
 
   if (DJANGOTV_HOSTS.has(page.hostname) && DJANGOTV_VIDEO.test(page.pathname)) {
     return found([], { kind: "djangotv", url: page.href });
+  }
+
+  if (PYVIDEO_HOSTS.has(page.hostname) && PYVIDEO_VIDEO.test(page.pathname)) {
+    return found([], { kind: "pyvideo", url: page.href });
   }
 
   // A conference without talks links no feed of its own.

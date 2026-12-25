@@ -171,6 +171,29 @@ describe("detect", () => {
     }
   });
 
+  test("a video's page on PyVideo is an item", () => {
+    for (const host of ["pyvideo.org", "www.pyvideo.org"]) {
+      const url = `https://${host}/north-bay-python-2026/an-economy-of-empathy.html`;
+      assert.deepEqual(detect(url, []).item, { kind: "pyvideo", url });
+    }
+  });
+
+  test("other PyVideo pages are no item", () => {
+    for (const path of [
+      "",
+      "index.html",
+      "events.html",
+      "events/north-bay-python-2026.html",
+      "speaker/kattni.html",
+      "pages/about.html",
+      "tag/django/",
+      "feeds/all.rss.xml",
+    ]) {
+      assert.equal(detect(`https://pyvideo.org/${path}`, []).item, null, path);
+    }
+    assert.equal(detect("https://example.org/a/b.html", []).item, null);
+  });
+
   test("other YouTube pages are no item", () => {
     for (const url of [
       "https://www.youtube.com/",
