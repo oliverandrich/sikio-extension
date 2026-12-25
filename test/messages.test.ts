@@ -28,7 +28,6 @@ test("every known failure has its own message", () => {
     new ConnectError("access_denied"),
     new ConnectError("invalid_request"),
     new ConnectError("cancelled"),
-    new ConnectError("state_mismatch"),
   ];
   const messages = errors.map(errorMessage);
 

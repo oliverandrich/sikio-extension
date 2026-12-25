@@ -182,9 +182,6 @@
   "cancelled": {
     "message": "The sign-in tab was closed before connecting."
   },
-  "stateMismatch": {
-    "message": "The sign-in did not match this request. Connect again."
-  },
   "rateLimited": {
     "message": "Too many requests to Sikio."
   },

@@ -4,16 +4,15 @@ import "@/assets/app.css";
 import { browser } from "#imports";
 import { Check, ExternalLink } from "lucide";
 import { hostPattern, instanceBase, instanceHost } from "@/utils/api";
-import { connect } from "@/utils/connect";
 import { t, translatePage } from "@/utils/i18n";
 import { icon } from "@/utils/icon";
 import { clientLabel, errorMessage } from "@/utils/messages";
+import type { BackgroundMessage } from "@/utils/protocol";
 import { report } from "@/utils/report";
 import {
-  instanceItem,
+  connectResultItem,
   prefetchItem,
   readSettings,
-  saveConnection,
   tokenItem,
 } from "@/utils/settings";
 
@@ -77,30 +76,33 @@ form.addEventListener("submit", async (event) => {
       ...(await Promise.all([runtime.getBrowserInfo?.(), runtime.getPlatformInfo()])),
       import.meta.env.BROWSER,
     );
-    const token = await connect({ instance: base.href, tabs: browser.tabs, fetch, client });
-
-    const previous = await instanceItem.getValue();
-    await saveConnection(base.href, token, client);
-    show({ instance: base.href, token, client });
-
-    if (!previous || previous === base.href) {
-      report(t("connected"));
-      return;
-    }
-
-    // The previous instance's access goes, unless both share a host pattern. Its connection
-    // stays listed in that Sikio.
-    const old = hostPattern(instanceBase(previous));
-    if (old !== pattern) await browser.permissions.remove({ origins: [old] });
-    report(t("connectedPrevious", previous));
+    const message: BackgroundMessage = { type: "connect", instance: base.href, client };
+    await browser.runtime.sendMessage(message);
   } catch (error) {
     report(errorMessage(error), true);
   } finally {
+    // Connecting again while a sign-in waits replaces that sign-in.
     button.disabled = false;
-    // A closed sign-in tab leaves another tab in front, not necessarily this page.
-    const self = await browser.tabs.getCurrent();
-    if (self?.id !== undefined) await browser.tabs.update(self.id, { active: true });
   }
+});
+
+// The background connects and leaves the result in storage. A suspended page misses the change,
+// so it also looks when it is shown again.
+async function showResult() {
+  const result = await connectResultItem.getValue();
+  if (!result) return;
+  await connectResultItem.removeValue();
+  if ("error" in result) {
+    report(errorMessage(result.error), true);
+    return;
+  }
+  show(await readSettings());
+  report(result.previous ? t("connectedPrevious", result.previous) : t("connected"));
+}
+
+connectResultItem.watch(() => void showResult());
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) showResult();
 });
 
 const prefetch = byId<HTMLInputElement>("prefetch");
@@ -137,3 +139,5 @@ const reachable =
 
 show(reachable ? saved : { instance: saved.instance });
 if (!reachable) report(t("accessRemoved"), true);
+// The browser may have discarded the page during the sign-in.
+await showResult();

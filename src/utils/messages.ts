@@ -16,7 +16,6 @@ const MESSAGES: Record<string, MessageKey> = {
   access_denied: "accessDenied",
   invalid_request: "invalidRequest",
   cancelled: "cancelled",
-  state_mismatch: "stateMismatch",
 };
 
 /** The names of `runtime.getPlatformInfo().os`. */

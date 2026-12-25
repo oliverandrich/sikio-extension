@@ -29,6 +29,10 @@ tests and docs.
 - Texts live in `public/_locales/`, in English and German. `t()` from `src/utils/i18n.ts` returns
   one; HTML names it in `data-i18n`. Add each text to both catalogues, with Sikio's German terms.
 - `src/utils/settings.ts` defines the values in `storage.local` as WXT storage items.
+- The background connects to Sikio, not the options page. Safari on iOS suspends that page during
+  the sign-in. After a switch to another app it also clears `storage.session` and numbers the tabs
+  anew. The sign-in is therefore in `storage.local`, and its random `state` identifies it. `inTurn()` runs the steps of
+  a sign-in one after another.
 - Logic lives in `src/utils/`. Modules take `browser.*` areas or `fetch` as arguments where tests
   pass fakes. `src/utils/background.ts` uses `browser` directly; its tests run on WXT's
   `fakeBrowser`.

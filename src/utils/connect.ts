@@ -4,14 +4,13 @@
 // docs/authentication.md.
 
 import { createClient, instanceBase } from "./api";
-import { tokenRejected } from "./errors";
+import { type CodedError, tokenRejected } from "./errors";
 import { challenge, verifier } from "./pkce";
 import type { StorageArea } from "./storage-area";
 
 /**
  * A connection that did not complete. `code` is `access_denied` or `invalid_request` from Sikio,
- * `state_mismatch`, `invalid_response` for a redirect without a code, or `cancelled` for a closed
- * tab.
+ * `invalid_response` for a redirect without a code, or `cancelled` for a closed tab.
  */
 export class ConnectError extends Error {
   code: string;
@@ -23,36 +22,32 @@ export class ConnectError extends Error {
   }
 }
 
-interface TabEvent<Args extends unknown[]> {
-  addListener(listener: (...args: Args) => void): void;
-  removeListener(listener: (...args: Args) => void): void;
+/** A sign-in in Sikio's connect page. It is plain data, so storage keeps it. */
+export interface SignIn {
+  instance: string;
+  client: string;
+  redirectUri: string;
+  state: string;
+  codeVerifier: string;
 }
 
-/** The part of `browser.tabs` that connecting uses. */
-export interface Tabs {
-  create(properties: { url: string }): Promise<{ id?: number }>;
-  remove(tabId: number): Promise<void>;
-  onUpdated: TabEvent<[tabId: number, change: { url?: string }]>;
-  onRemoved: TabEvent<[tabId: number]>;
-}
+/** `previous` is the address of another Sikio that the new connection replaced. */
+export type ConnectResult = { previous: string | null } | { error: CodedError };
 
 /**
- * Opens Sikio's connect page in a tab and returns the token for the account that confirms.
- * Sikio then sends the tab to `/extension/connected` with the code in the fragment; the tab's
- * address is readable through the host permission for Sikio. `client` names the extension in
- * the account's settings. An API failure during the exchange throws an `ApiError`.
+ * Opens Sikio's connect page in a tab and returns the sign-in with the tab's id. Sikio later sends
+ * the tab to `/extension/connected` with the code in the fragment; the tab's address is readable
+ * through the host permission for Sikio. `client` names the extension in the account's settings.
  */
-export async function connect({
+export async function openSignIn({
   instance,
   tabs,
-  fetch,
-  client = "Sikio extension",
+  client,
 }: {
   instance: string;
-  tabs: Tabs;
-  fetch?: typeof globalThis.fetch;
-  client?: string;
-}): Promise<string> {
+  tabs: { create(properties: { url: string }): Promise<{ id?: number }> };
+  client: string;
+}): Promise<{ signIn: SignIn; tabId: number }> {
   const base = instanceBase(instance);
   const redirectUri = new URL("extension/connected", base).href;
   const codeVerifier = verifier();
@@ -68,41 +63,33 @@ export async function connect({
 
   const { id } = await tabs.create({ url: page.href });
   if (id === undefined) throw new ConnectError("cancelled");
-  const redirect = await reached(tabs, id, redirectUri);
-  await tabs.remove(id).catch(() => {});
+  return { signIn: { instance: base.href, client, redirectUri, state, codeVerifier }, tabId: id };
+}
 
-  const params = new URLSearchParams(redirect.hash.slice(1));
-  if (params.get("state") !== state) throw new ConnectError("state_mismatch");
+const fragment = (url: string) => new URLSearchParams(new URL(url).hash.slice(1));
+
+/** Whether `url` is Sikio's answer to this sign-in, which its random `state` proves. */
+export function isRedirect({ redirectUri, state }: SignIn, url: string): boolean {
+  const { origin, pathname } = new URL(url);
+  return origin + pathname === redirectUri && fragment(url).get("state") === state;
+}
+
+/**
+ * Returns the token for the account that confirmed, from the redirect's address `url`,
+ * which isRedirect() accepted. An API failure during the exchange throws an `ApiError`.
+ */
+export async function exchangeRedirect(
+  { instance, redirectUri, codeVerifier }: SignIn,
+  url: string,
+  fetch?: typeof globalThis.fetch,
+): Promise<string> {
+  const params = fragment(url);
   const error = params.get("error");
   if (error !== null) throw new ConnectError(error);
   const code = params.get("code");
   if (!code) throw new ConnectError("invalid_response");
 
   return createClient(instance, { fetch }).exchange(code, codeVerifier, redirectUri);
-}
-
-/** Resolves with the address once tab `tabId` reaches `target`, and rejects if it closes first. */
-function reached(tabs: Tabs, tabId: number, target: string): Promise<URL> {
-  return new Promise((resolve, reject) => {
-    const stop = () => {
-      tabs.onUpdated.removeListener(updated);
-      tabs.onRemoved.removeListener(removed);
-    };
-    const updated = (id: number, { url }: { url?: string }) => {
-      if (id !== tabId || !url) return;
-      const address = new URL(url);
-      if (address.origin + address.pathname !== target) return;
-      stop();
-      resolve(address);
-    };
-    const removed = (id: number) => {
-      if (id !== tabId) return;
-      stop();
-      reject(new ConnectError("cancelled"));
-    };
-    tabs.onUpdated.addListener(updated);
-    tabs.onRemoved.addListener(removed);
-  });
 }
 
 /**

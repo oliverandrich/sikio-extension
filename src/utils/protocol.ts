@@ -12,4 +12,6 @@ export type BackgroundMessage =
   // A content script reports the colour scheme.
   | { type: "scheme"; dark: boolean }
   // A content script reports a page that the site swapped in without a load.
-  | { type: "swapped" };
+  | { type: "swapped" }
+  // The options page connects to `instance`, whose access the person has granted.
+  | { type: "connect"; instance: string; client: string };
