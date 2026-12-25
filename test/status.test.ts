@@ -90,6 +90,20 @@ describe("pageStatus", () => {
     assert.equal(await pageStatus({ url: VIDEO, links, lookup, match }), "subscribed");
   });
 
+  // Such as a page on PyVideo whose video is not on YouTube.
+  test("an item page Sikio finds nothing on is none", async () => {
+    const { fn: lookup } = recorder({ sources: [], item: null });
+    assert.equal(await pageStatus({ url: VIDEO, links: [], lookup }), "none");
+  });
+
+  test("an item page of which Sikio finds only the source is available", async () => {
+    const { fn: lookup } = recorder({
+      sources: [{ feed_url: "https://e.org/f", kind: "youtube", subscribed: false }],
+      item: null,
+    });
+    assert.equal(await pageStatus({ url: VIDEO, links: [], lookup }), "available");
+  });
+
   test("without a connection an item or a source is available", async () => {
     assert.equal(await pageStatus({ url: VIDEO, links: [] }), "available");
     const source = { url: "https://example.org/", links: [rss("/feed")] };

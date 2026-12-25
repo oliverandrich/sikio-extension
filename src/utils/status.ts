@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-import type { Lookup, Match } from "./api";
+import { isEmpty, type Lookup, type Match } from "./api";
 import { type Detected, detect, type PageLink, type Source } from "./detect";
 import type { Playable } from "./feeds";
 
@@ -13,8 +13,9 @@ const MATCH_LIMIT = 50;
  * Returns `none`, `available`, `subscribed` or `in_library` for a page. Only a detected item page
  * goes to `lookup`, and only when the extension is connected. An item the library lacks is
  * available, even on a subscribed source's page. Without an item from the lookup, `playable`
- * drops feeds without anything to play. Only the remaining sources go to `match`, Sikio's
- * `POST /api/v1/subscriptions/match`. A failed lookup or match leaves the page available.
+ * drops feeds without anything to play. An item page Sikio finds nothing on offers no item; Sikio
+ * also answers so for a page it could not read. Only the remaining sources go to `match`, Sikio's
+ * `POST /api/v1/subscriptions/match`. A failed request to Sikio leaves the page available.
  */
 export async function pageStatus({
   url,
@@ -30,18 +31,20 @@ export async function pageStatus({
   match?: Match;
 }): Promise<PageStatus> {
   const detected = detect(url, links);
+  let offersItem = detected.item !== null;
 
   if (detected.item && lookup) {
     try {
-      const { item } = (await lookup(url)) ?? {};
-      if (item) return item.place ? "in_library" : "available";
+      const answer = await lookup(url);
+      if (answer.item) return answer.item.place ? "in_library" : "available";
+      offersItem = !isEmpty(answer);
     } catch {
       // A failed lookup leaves the page's sources.
     }
   }
 
   const { sources } = playable ? await keepPlayable(detected, url, playable) : detected;
-  if (sources.length === 0) return detected.item ? "available" : "none";
+  if (sources.length === 0) return offersItem ? "available" : "none";
   return (await subscribed(sources, match)) ? "subscribed" : "available";
 }
 
