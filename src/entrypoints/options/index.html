@@ -39,9 +39,10 @@
             <form id="connect-form">
               <label for="instance" class="block text-label" data-i18n="instanceLabel"></label>
               <div class="mt-1 flex gap-2">
+                <!-- iOS zooms into a field with a font below 16 px and stays zoomed. -->
                 <input id="instance" name="instance" type="url" placeholder="https://sikio.example.org"
                   autocomplete="url" required
-                  class="min-w-0 flex-1 rounded-control border border-edge bg-surface px-3 py-2" />
+                  class="min-w-0 flex-1 rounded-control border border-edge bg-surface px-3 py-2 pointer-coarse:text-[1rem]" />
                 <button id="connect" type="submit" class="btn-primary px-4 py-2" data-i18n="connect"></button>
               </div>
               <p class="mt-2 text-meta text-muted" data-i18n="connectHint"></p>
