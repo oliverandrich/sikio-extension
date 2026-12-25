@@ -1,0 +1,56 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Open Safari’s Settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safaris Einstellungen öffnen"
+          }
+        }
+      }
+    },
+    "Sikio in Safari": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sikio in Safari"
+          }
+        }
+      }
+    },
+    "The extension is on. Open its options from Safari to connect it to your Sikio.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Erweiterung ist an. Verbinde sie in ihren Optionen in Safari mit deinem Sikio."
+          }
+        }
+      }
+    },
+    "Turn on the extension in Safari’s settings, under Extensions.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schalte die Erweiterung in Safaris Einstellungen unter „Erweiterungen“ ein."
+          }
+        }
+      }
+    },
+    "Turn on the extension in the Settings app, under Apps → Safari → Extensions.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schalte die Erweiterung in den Einstellungen unter Apps → Safari → Erweiterungen ein."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

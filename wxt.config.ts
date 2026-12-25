@@ -17,6 +17,6 @@ export default defineConfig({
   zip: {
     // The sources archive goes to Firefox's review. WXT skips dotfiles but reads no .gitignore,
     // so local files that git ignores stay out by name.
-    excludeSources: ["mise.local.toml", "dist/**", "web-ext-artifacts/**"],
+    excludeSources: ["mise.local.toml", "dist/**", "web-ext-artifacts/**", "safari/**"],
   },
 });

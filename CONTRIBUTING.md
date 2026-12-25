@@ -18,6 +18,15 @@ WXT cannot start Safari. Run `mise run build:safari`, then choose **Add Temporar
 under Safari → Settings → Developer and pick `dist/safari-mv3/`. The Developer tab needs
 **Show features for web developers** under Advanced.
 
+The Safari app in `safari/` carries the extension to macOS and iOS. It needs Xcode.
+`mise run build:app` builds it for macOS and the iOS simulator into `dist/app/`. To run it from
+Xcode, run `mise run build:safari` first, since the project takes the extension's files from
+`dist/safari-mv3/`. After an update of the app, open pages in a new tab; Safari does not run the
+extension in tabs from before.
+
+A device needs a signed app. Pass your team to `xcodebuild` as `DEVELOPMENT_TEAM`. A bundle ID
+belongs to one team, so pass your own as `APP_BUNDLE_IDENTIFIER`. The extension's ID follows it.
+
 ## Layout
 
 - `src/`: the WXT project in TypeScript. `wxt.config.ts` configures it.
@@ -25,6 +34,8 @@ under Safari → Settings → Developer and pick `dist/safari-mv3/`. The Develop
 - `src/utils/`: the modules the entrypoints use.
 - `src/assets/`: the stylesheet the popup and the options page import.
 - `public/`: files WXT copies as they are, such as the icons and the texts in `_locales/`.
+- `safari/`: the Xcode project of the Safari app. `App/` is its window in SwiftUI, `Extension/`
+  the class Safari requires.
 - `test/`: Vitest tests for `src/` and `scripts/`.
 - `scripts/`: `icons.ts` renders the PNG icons in `public/icons/light/` and
   `public/icons/dark/` with resvg. `mise run icons` runs it.

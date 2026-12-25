@@ -28,6 +28,19 @@ description = "Build the extension for Safari into dist/safari-mv3/"
 depends = ["setup"]
 run = "wxt build -b safari"
 
+[tasks."build:app"]
+description = "Build the Safari app for macOS and the iOS simulator into dist/app/; needs Xcode"
+depends = ["build:safari"]
+dir = "safari"
+# xcode-select may point at the command line tools, which cannot build an app.
+env = { DEVELOPER_DIR = "/Applications/Xcode.app/Contents/Developer" }
+run = [
+  "xcodebuild -quiet -scheme Sikio -destination generic/platform=macOS -derivedDataPath ../dist/app CODE_SIGN_IDENTITY=- build",
+  "xcodebuild -quiet -scheme Sikio -destination 'generic/platform=iOS Simulator' -derivedDataPath ../dist/app build",
+  # The project lists the extension's files by name, so a new one could be missing from the app.
+  "diff -r ../dist/safari-mv3 '../dist/app/Build/Products/Debug/Sikio.app/Contents/PlugIns/Sikio Extension.appex/Contents/Resources'",
+]
+
 [tasks.check]
 description = "Check secrets in the history, license markers, types, the tests and Firefox's build"
 depends = ["setup", "license", "typecheck", "test"]

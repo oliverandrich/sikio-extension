@@ -33,6 +33,9 @@ tests and docs.
   the sign-in. After a switch to another app it also clears `storage.session` and numbers the tabs
   anew. The sign-in is therefore in `storage.local`, and its random `state` identifies it. `inTurn()` runs the steps of
   a sign-in one after another.
+- `safari/` is the app that carries the extension into Safari, one target each for app and
+  extension on both macOS and iOS. Its project lists the files of `dist/safari-mv3/` by name;
+  `mise run build:app` fails if one is missing. `MARKETING_VERSION` follows `package.json`.
 - Logic lives in `src/utils/`. Modules take `browser.*` areas or `fetch` as arguments where tests
   pass fakes. `src/utils/background.ts` uses `browser` directly; its tests run on WXT's
   `fakeBrowser`.
