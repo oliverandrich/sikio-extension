@@ -23,6 +23,8 @@ tests and docs.
 - Chrome gets access to all websites at install through `host_permissions`. The content script's
   matches alone give the background no tab address there. Firefox and Safari ask for Sikio's
   address when connecting.
+- The background may ask a page before its content script listens, as Firefox does with small
+  pages. It then waits briefly for the script's `ready` and asks again, before any request to Sikio.
 - Code tells the browsers apart by `import.meta.env.BROWSER`. Vitest passes `FIREFOX` as a
   string, so `!import.meta.env.FIREFOX` is always false there.
 - Firefox shows SVG icons, which follow the colour scheme. Safari and Chrome get PNG icons.

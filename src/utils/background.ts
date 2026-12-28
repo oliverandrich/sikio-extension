@@ -33,6 +33,9 @@ import { dropStatus, keepStatus, redraw, toolbarState } from "./toolbar";
 
 type Tab = Browser.tabs.Tab;
 
+// How long a complete page may take until its content script listens.
+const LISTEN_MS = 500;
+
 /** Keeps every tab's toolbar button in step with what its page offers. */
 export function startBackground() {
   const session = browser.storage.session;
@@ -44,6 +47,8 @@ export function startBackground() {
   // The number of each tab's latest update. An update that another one overtook leaves the
   // toolbar button alone. The service worker may stop, which only empties this map.
   const generations = new Map<number, number>();
+  // Resolves the wait for a tab's content script; see listeningLinks().
+  const listening = new Map<number, (listens: boolean) => void>();
   // storage.session keeps feed answers while the service worker stops, until the browser closes.
   const playable = feedChecker({ storage: session });
   let dark: boolean | Promise<boolean> = png ? darkItem.getValue() : false;
@@ -92,6 +97,9 @@ export function startBackground() {
     }
     if (message?.type === "swapped" && sender.tab?.id !== undefined) {
       browser.tabs.get(sender.tab.id).then(update).catch(() => {});
+    }
+    if (message?.type === "ready" && sender.tab?.id !== undefined) {
+      listening.get(sender.tab.id)?.(true);
     }
     if (message?.type === "connect") {
       inTurn(() => signIn(message, sender.tab?.id)).catch(() => {});
@@ -228,7 +236,9 @@ export function startBackground() {
       return;
     }
 
-    const links = (await pageLinks(tabId)) ?? [];
+    const links = (await listeningLinks(tabId)) ?? [];
+    // A newer update of the tab looks its page up itself.
+    if (!current()) return;
     const api = createClient(instance, { token });
     const rejected = async (error: unknown): Promise<never> => {
       await dropRejectedToken(local, token, error);
@@ -252,6 +262,27 @@ export function startBackground() {
     await show(tabId, status);
     // With the prefetch option, the popup opens with the lookup the background made.
     if (prefetch && status !== "none") await prepare({ storage: session, tabId, url, lookup });
+  }
+
+  // Firefox may report a small page as complete before its content script listens. Such a page is
+  // asked again once the script reports, so Sikio is not asked about it twice.
+  async function listeningLinks(tabId: number) {
+    let resolve: (listens: boolean) => void = () => {};
+    const reported = new Promise<boolean>((done) => (resolve = done));
+    listening.set(tabId, resolve);
+
+    try {
+      const links = await pageLinks(tabId);
+      if (links) return links;
+
+      // A page opened before the extension was installed has no script to wait for.
+      const timer = setTimeout(() => resolve(false), LISTEN_MS);
+      const listens = await reported;
+      clearTimeout(timer);
+      return listens ? await pageLinks(tabId) : null;
+    } finally {
+      if (listening.get(tabId) === resolve) listening.delete(tabId);
+    }
   }
 
   async function show(tabId: number, status: PageStatus) {
