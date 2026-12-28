@@ -20,6 +20,9 @@ tests and docs.
 - WXT builds the extension from `src/` for Safari, Firefox and Chrome, all as MV3. `src/entrypoints/`
   holds what the browser loads. `src/manifest.ts` adds the manifest keys WXT does not derive.
 - Modules import what they use from `#imports`; auto-imports are off.
+- Chrome gets access to all websites at install through `host_permissions`. The content script's
+  matches alone give the background no tab address there. Firefox and Safari ask for Sikio's
+  address when connecting.
 - Code tells the browsers apart by `import.meta.env.BROWSER`. Vitest passes `FIREFOX` as a
   string, so `!import.meta.env.FIREFOX` is always false there.
 - Firefox shows SVG icons, which follow the colour scheme. Safari and Chrome get PNG icons.
