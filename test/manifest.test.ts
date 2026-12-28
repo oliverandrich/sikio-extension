@@ -21,6 +21,14 @@ describe("manifest", () => {
     assert.equal(firefox.action?.default_icon, "icons/sikio-off.svg");
   });
 
+  test("firefox's policy leaves http feeds as they are", () => {
+    const policy = manifest("firefox").content_security_policy as { extension_pages: string };
+    assert.equal(policy.extension_pages, "script-src 'self'");
+    for (const browser of ["safari", "chrome"]) {
+      assert.equal(manifest(browser).content_security_policy, undefined, browser);
+    }
+  });
+
   // The toolbar button starts as the background shows it on a light toolbar without a page.
   test("chrome has no Firefox settings and names the light PNG icons", () => {
     const chrome = manifest("chrome");

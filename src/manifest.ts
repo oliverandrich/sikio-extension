@@ -29,6 +29,9 @@ export function manifest(browser: string): UserManifest {
     icons: firefox ? { 48: "icons/sikio.svg", 96: "icons/sikio.svg" } : icon("available"),
     action: { default_title: "Sikio", default_icon: icon("none") },
     ...(firefox && {
+      // The default policy adds upgrade-insecure-requests, which fails each feed of a site without
+      // https.
+      content_security_policy: { extension_pages: "script-src 'self'" },
       browser_specific_settings: {
         gecko: {
           id: "sikio-extension@andrich.me",
