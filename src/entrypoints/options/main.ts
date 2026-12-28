@@ -114,8 +114,8 @@ byId("disconnect").addEventListener("click", async () => {
   report(t("disconnected"));
 });
 
-// Firefox lets a person withhold the content script's access to websites, which leaves the
-// toolbar button without anything to show.
+// Firefox and Chrome let a person withhold the access to websites, which leaves the toolbar
+// button without anything to show.
 const PAGES = { origins: browser.runtime.getManifest().content_scripts?.[0]?.matches ?? [] };
 const pages = byId<HTMLElement>("pages");
 

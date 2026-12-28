@@ -103,6 +103,45 @@ describe("background", () => {
     await vi.waitFor(() => assert.deepEqual(askedLinks, [tabId]));
   });
 
+  // Firefox reports a small page as complete before its content script listens. Sikio may read a
+  // page for seconds, so the page goes there once.
+  test("a page is looked up once its content script listens, and only once", async () => {
+    await instanceItem.setValue("https://sikio.example.org/");
+    await tokenItem.setValue("secret");
+    const sikio = fakeFetch({ body: { sources: [], item: { title: "V", place: "queue" } } });
+    vi.stubGlobal("fetch", sikio.fetch);
+    vi.mocked(fakeBrowser.tabs.sendMessage).mockImplementationOnce(async (tabId: number) => {
+      askedLinks.push(tabId);
+      return undefined;
+    });
+    startBackground();
+    const tabId = await complete(VIDEO);
+    await vi.waitFor(() => assert.deepEqual(askedLinks, [tabId]));
+    assert.equal(sikio.requests.length, 0);
+
+    const sender = { tab: { id: tabId } };
+    await fakeBrowser.runtime.onMessage.trigger({ type: "ready" }, sender as never, () => {});
+
+    await vi.waitFor(() => assert.ok(iconOf(tabId)));
+    assert.deepEqual(askedLinks, [tabId, tabId]);
+    assert.equal(sikio.requests.length, 1);
+  });
+
+  // A tab may show a page without a content script, such as a store, before the next page.
+  test("a content script that reports before the page completes starts no reading", async () => {
+    await connect();
+    vi.mocked(fakeBrowser.tabs.sendMessage).mockResolvedValueOnce(undefined);
+    startBackground();
+    const tabId = await complete("https://addons.mozilla.org/");
+    await vi.waitFor(() => assert.ok(iconOf(tabId)));
+
+    const sender = { tab: { id: tabId } };
+    await fakeBrowser.runtime.onMessage.trigger({ type: "ready" }, sender as never, () => {});
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    assert.deepEqual(askedLinks, []);
+  });
+
   // The popup changed the library, so the answer from before must not show again.
   test("a change made in the popup drops the kept answers of every tab", async () => {
     startBackground();

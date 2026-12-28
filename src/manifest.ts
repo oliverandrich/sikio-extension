@@ -7,6 +7,10 @@ import { toolbarState } from "./utils/toolbar";
  * Returns the manifest keys beyond what WXT derives from the entrypoints. Firefox shows SVG icons,
  * which follow the colour scheme. Safari and Chrome show PNG icons, and their toolbar button starts
  * as the background shows it on a light toolbar without a page.
+ *
+ * Chrome grants the content script's hosts to that script only, so the background needs them as
+ * host permissions. The warning at install stays the same. Firefox and Safari ask for Sikio's
+ * address when connecting.
  */
 export function manifest(browser: string): UserManifest {
   const firefox = browser === "firefox";
@@ -17,7 +21,11 @@ export function manifest(browser: string): UserManifest {
     description: "__MSG_description__",
     default_locale: "en",
     permissions: ["storage"],
-    optional_host_permissions: ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
+    ...(browser === "chrome"
+      ? { host_permissions: ["http://*/*", "https://*/*"] }
+      : {
+          optional_host_permissions: ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
+        }),
     icons: firefox ? { 48: "icons/sikio.svg", 96: "icons/sikio.svg" } : icon("available"),
     action: { default_title: "Sikio", default_icon: icon("none") },
     ...(firefox && {

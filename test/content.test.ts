@@ -2,7 +2,13 @@
 
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { answerLinks, type ContentRuntime, reportScheme, reportSwaps } from "@/utils/content";
+import {
+  answerLinks,
+  type ContentRuntime,
+  reportReady,
+  reportScheme,
+  reportSwaps,
+} from "@/utils/content";
 import type { PageLink } from "@/utils/detect";
 import type { BackgroundMessage } from "@/utils/protocol";
 
@@ -172,6 +178,12 @@ test("ignores other messages", () => {
 });
 
 // PNG toolbar icons cannot follow the colour scheme, so the background picks their set.
+test("reports that it answers from now on", () => {
+  const { runtime, sent } = fakeRuntime();
+  reportReady(runtime);
+  assert.deepEqual(sent, [{ type: "ready" }]);
+});
+
 test("reports the colour scheme on load and on every change", () => {
   const { runtime, sent } = fakeRuntime();
   const { query, switchTo } = scheme(true);

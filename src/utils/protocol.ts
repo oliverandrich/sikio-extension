@@ -11,6 +11,8 @@ export type BackgroundMessage =
   | { type: "changed"; tabId: number }
   // A content script reports the colour scheme.
   | { type: "scheme"; dark: boolean }
+  // A content script answers from now on.
+  | { type: "ready" }
   // A content script reports a page that the site swapped in without a load.
   | { type: "swapped" }
   // The options page connects to `instance`, whose access the person has granted.

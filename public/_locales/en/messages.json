@@ -123,7 +123,7 @@
     "message": "Website access"
   },
   "websiteAccessHint": {
-    "message": "To show what a page offers, the extension reads the feed links of every page you open and fetches a linked feed without cookies to tell a podcast from a news feed. Sikio learns the feed addresses of a page with a podcast or channel, to show whether you subscribe. It learns a page itself only when you open a video or episode, or add and subscribe, unless you turn on the lookup in the background."
+    "message": "To show what a page offers, the extension reads the feed links of every page you open and fetches a linked feed without cookies to tell a podcast from a news feed. Sikio learns the feed addresses of a page with a podcast or channel, to show whether you subscribe. It learns the address of a video's or episode's page when you open the page. For a page with only a podcast or channel, it learns the address when you open the popup there, or at once if you turn on the lookup in the background."
   },
   "allowAll": {
     "message": "Allow on all websites"

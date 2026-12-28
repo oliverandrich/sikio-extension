@@ -78,6 +78,11 @@ function documentLinks(document: Pick<Document, "querySelectorAll">): PageLink[]
   }));
 }
 
+/** Reports that `answerLinks` listens, which the background may have asked too early. */
+export function reportReady(runtime: ContentRuntime) {
+  send(runtime, { type: "ready" });
+}
+
 /**
  * Reports the colour scheme to the background on load and on every change. The page's scheme
  * follows the browser's appearance setting, as the toolbar does.

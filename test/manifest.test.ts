@@ -29,6 +29,20 @@ describe("manifest", () => {
     assert.deepEqual(chrome.action?.default_icon, toolbarState("none", { png: true }).icon);
   });
 
+  // Chrome grants the content script's hosts to that script only. Without its own access, the
+  // background sees no tab's address, and the toolbar button and the popup show nothing.
+  test("chrome gets access to websites at install, the others ask for Sikio's address", () => {
+    const chrome = manifest("chrome");
+    assert.deepEqual(chrome.host_permissions, ["http://*/*", "https://*/*"]);
+    assert.equal(chrome.optional_host_permissions, undefined);
+
+    for (const browser of ["safari", "firefox"]) {
+      const { host_permissions, optional_host_permissions } = manifest(browser);
+      assert.equal(host_permissions, undefined, browser);
+      assert.ok(optional_host_permissions?.includes("https://*/*"), browser);
+    }
+  });
+
   // Safari has URL.parse(), which reads every address, from 18.0.
   test("safari names its minimum version and the light PNG icons", () => {
     const safari = manifest("safari");
