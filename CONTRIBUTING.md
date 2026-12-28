@@ -36,6 +36,7 @@ belongs to one team, so pass your own as `APP_BUNDLE_IDENTIFIER`. The extension'
 - `public/`: files WXT copies as they are, such as the icons and the texts in `_locales/`.
 - `safari/`: the Xcode project of the Safari app. `App/` is its window in SwiftUI, `Extension/`
   the class Safari requires.
+- `store/`: the texts and pictures of the store listings.
 - `test/`: Vitest tests for `src/` and `scripts/`.
 - `scripts/`: `icons.ts` renders the PNG icons in `public/icons/light/` and
   `public/icons/dark/` with resvg. `mise run icons` runs it.

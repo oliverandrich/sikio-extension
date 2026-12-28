@@ -2,7 +2,9 @@
 
 /* Sikio's look for the popup and the options page. Font faces and tokens are copied from
    Sikio's sikio/styles/app.css; keep them in step with it. */
-@import "tailwindcss";
+/* Tailwind reads only src/. It would otherwise read the whole checkout, and the build from the
+   sources archive, which Firefox's review compares, would differ. */
+@import "tailwindcss" source("../");
 
 /* IBM Plex Sans, bundled under the SIL Open Font License in fonts/ibm-plex-sans/OFL.txt.
    One variable font file per subset. */
