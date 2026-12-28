@@ -123,7 +123,7 @@
     "message": "Zugriff auf Websites"
   },
   "websiteAccessHint": {
-    "message": "Um zu zeigen, was eine Seite bietet, liest die Erweiterung die Feed-Links jeder Seite, die du öffnest. Einen verlinkten Feed ruft sie ohne Cookies ab, um einen Podcast von einem Nachrichten-Feed zu unterscheiden. Sikio erfährt die Feed-Adressen einer Seite mit Podcast oder Kanal, um zu zeigen, ob du sie abonniert hast. Die Seite selbst erfährt es nur, wenn du ein Video oder eine Folge öffnest oder etwas hinzufügst oder abonnierst, außer du schaltest das Nachschlagen im Hintergrund ein."
+    "message": "Um zu zeigen, was eine Seite bietet, liest die Erweiterung die Feed-Links jeder Seite, die du öffnest. Einen verlinkten Feed ruft sie ohne Cookies ab, um einen Podcast von einem Nachrichten-Feed zu unterscheiden. Sikio erfährt die Feed-Adressen einer Seite mit Podcast oder Kanal, um zu zeigen, ob du sie abonniert hast. Die Adresse der Seite eines Videos oder einer Folge erfährt es, sobald du die Seite öffnest. Bei einer Seite, die nur einen Podcast oder Kanal hat, erfährt es die Adresse, wenn du dort das Popup öffnest, oder sofort, wenn du das Nachschlagen im Hintergrund einschaltest."
   },
   "allowAll": {
     "message": "Auf allen Websites erlauben"
